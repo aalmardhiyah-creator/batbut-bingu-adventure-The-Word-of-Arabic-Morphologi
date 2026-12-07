@@ -1,0 +1,2714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مُغَامَرَاتُ بَطْبُوطٍ وَبِنْغُو فِي عَالَمِ الصَّرْفِ — Batbut &amp; Bingu Adventure</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts for Arabic Script & Friendly UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@500;700;800;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    .font-arabic {
+      font-family: 'Amiri', 'Cairo', serif;
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 1.75;
+    }
+    .font-arabic-ui {
+      font-family: 'Cairo', 'Amiri', sans-serif;
+      direction: rtl;
+      unicode-bidi: isolate;
+    }
+    .font-ui {
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    /* Custom scrollbar for review & lessons */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #FFF5D9; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #F5C84C; border-radius: 99px; border: 2px solid #B95D19; }
+  </style>
+</head>
+<body class="w-full h-screen overflow-hidden select-none font-ui bg-[#21B8D0] text-[#173B65] m-0 p-0">
+  <!-- FULLSCREEN 3D ANIMATED SCENE -->
+  <div id="three-canvas-container" class="fixed inset-0 z-0 w-full h-full"></div>
+
+  <!-- TOP BAR (ALWAYS ACCESSIBLE SOUND & QUICK NAVIGATION) -->
+  <header class="relative z-20 flex items-center justify-between px-4 py-3 md:px-6 pointer-events-none">
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button
+        id="btn-home-top"
+        onclick="app.goHome()"
+        class="hidden flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#FFF5D9] hover:bg-white border-2 border-[#B95D19] shadow-md text-[#173B65] font-bold text-sm transition active:scale-95"
+        title="Kembali ke Beranda"
+      >
+        <svg class="w-4 h-4 text-[#B95D19]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="hidden sm:inline">Beranda</span>
+      </button>
+
+      <div class="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-[#FFF5D9] border-2 border-[#F5C84C] shadow-sm">
+        <svg class="w-4 h-4 text-[#B95D19]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        <span class="text-xs font-bold text-[#173B65]">Skor Terbaik:</span>
+        <span id="hud-best-score" class="text-sm font-extrabold text-[#B95D19]">0</span>
+      </div>
+    </div>
+
+    <!-- Sound Toggle Button -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button
+        id="btn-sound-toggle"
+        onclick="app.toggleMute()"
+        class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#FFF5D9] hover:bg-white border-2 border-[#21B8D0] shadow-md text-[#173B65] font-bold text-sm transition active:scale-95"
+        aria-label="Matikan Suara"
+      >
+        <span id="sound-icon-container" class="flex items-center gap-2"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- DYNAMIC SCREEN CONTAINER -->
+  <div id="screen-root" class="relative z-10 w-full h-[calc(100vh-64px)]"></div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="modal-howtoplay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#173B65]/55 backdrop-blur-sm">
+    <div class="bg-[#FFF5D9] border-4 border-[#F5C84C] rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div id="howto-bingu-avatar"></div>
+          <div>
+            <h3 class="text-xl font-extrabold text-[#173B65]">Cara Bermain</h3>
+            <p class="text-xs font-semibold text-[#B95D19]">Panduan singkat dari Bingu &amp; Batbut</p>
+          </div>
+        </div>
+        <button
+          onclick="app.setHowToPlay(false)"
+          class="p-2 rounded-xl bg-[#F5C84C]/60 hover:bg-[#F5C84C] text-[#173B65] font-extrabold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <ul class="space-y-2.5 text-sm text-[#173B65] bg-white p-4 rounded-2xl border-2 border-[#21B8D0]/40">
+        <li class="flex items-start gap-2.5">
+          <span class="px-2.5 py-0.5 rounded-lg bg-[#21B8D0] text-white font-extrabold">1</span>
+          <span>Pelajari pola dasar <strong>Mizan Sharfi (ف – ع – ل)</strong> di menu <em>Learn First</em> sebelum mulai.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="px-2.5 py-0.5 rounded-lg bg-[#F5C84C] text-[#173B65] font-extrabold">2</span>
+          <span>Pilih salah satu dari <strong>4 jawaban</strong> dalam waktu <strong>20 detik</strong>.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="px-2.5 py-0.5 rounded-lg bg-[#21B8D0] text-white font-extrabold">3</span>
+          <span>Jawaban benar membuat <strong>Batbut melompat</strong> ke pulau berikutnya (+100 poin, +50 bonus jika &le; 5 detik!).</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="px-2.5 py-0.5 rounded-lg bg-[#B95D19] text-white font-extrabold">4</span>
+          <span>Kamu memiliki <strong>3 nyawa</strong> per level. Jika salah, Bingu akan memberikan penjelasan singkat.</span>
+        </li>
+      </ul>
+
+      <button
+        onclick="app.setHowToPlay(false)"
+        class="w-full py-3 rounded-2xl bg-[#F5C84C] hover:brightness-105 text-[#173B65] font-extrabold shadow-md border-b-4 border-[#B95D19] transition"
+      >
+        Siap Berpetualang!
+      </button>
+    </div>
+  </div>
+
+  <!-- OUT OF LIVES RETRY MODAL -->
+  <div id="modal-gameover" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#173B65]/60 backdrop-blur-sm">
+    <div class="bg-[#FFF5D9] border-4 border-[#B95D19] rounded-3xl max-w-md w-full p-6 text-center shadow-2xl animate-pop space-y-4">
+      <div class="flex justify-center gap-3">
+        <div id="gameover-batbut-avatar"></div>
+        <div id="gameover-bingu-avatar"></div>
+      </div>
+      <div>
+        <h3 lang="ar" class="font-arabic text-2xl font-bold text-[#5C2D0C]">
+          لَا بَأْسَ! حَاوِلْ مَرَّةً أُخْرَى
+        </h3>
+        <h4 class="text-lg font-extrabold text-[#173B65] mt-1">
+          Nyawa Habis! Jangan Menyerah!
+        </h4>
+        <p class="text-xs sm:text-sm text-[#173B65]/80 mt-1">
+          Bingu dan Batbut siap menemanimu mengulang level ini sampai berhasil mencapai Pulau Emas!
+        </p>
+      </div>
+      <div class="bg-white rounded-2xl p-3 border-2 border-[#F5C84C] flex justify-around text-sm">
+        <div>
+          <div class="text-xs font-semibold text-[#173B65]/70">Skor Level</div>
+          <div id="gameover-score" class="font-extrabold text-[#B95D19]">0 pts</div>
+        </div>
+        <div>
+          <div class="text-xs font-semibold text-[#173B65]/70">Benar</div>
+          <div id="gameover-correct" class="font-extrabold text-[#21B8D0]">0 / 10</div>
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button
+          onclick="app.retryCurrentLevel()"
+          class="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-[#F5C84C] hover:brightness-105 text-[#173B65] font-extrabold shadow-md border-b-4 border-[#B95D19]"
+        >
+          <span>↻ Coba Lagi</span>
+        </button>
+        <button
+          onclick="app.goLearnFromGameOver()"
+          class="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-[#21B8D0] hover:brightness-105 text-white font-extrabold shadow-md border-b-4 border-[#173B65]"
+        >
+          <span>📖 Pelajari Materi</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // 1. WEB AUDIO SYNTHESIZER (NO EXTERNAL AUDIO FILES REQUIRED)
+    // ========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmInterval = null;
+        this.bgmPlaying = false;
+        this.noteIdx = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      setMuted(muted) {
+        this.muted = muted;
+        if (muted) {
+          this.stopBGM();
+        } else if (this.bgmPlaying) {
+          this.startBGM();
+        }
+      }
+
+      playTone(freq, type = 'sine', duration = 0.18, volume = 0.14, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      }
+
+      click() {
+        this.playTone(580, 'sine', 0.08, 0.1);
+      }
+
+      jump() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.28);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.34);
+      }
+
+      correct() {
+        this.playTone(523.25, 'triangle', 0.18, 0.16, 0);
+        this.playTone(659.25, 'triangle', 0.18, 0.16, 0.09);
+        this.playTone(783.99, 'triangle', 0.28, 0.18, 0.18);
+        this.playTone(1046.5, 'sine', 0.35, 0.15, 0.27);
+      }
+
+      incorrect() {
+        this.playTone(330, 'sawtooth', 0.22, 0.08, 0);
+        this.playTone(261.63, 'sawtooth', 0.32, 0.08, 0.16);
+      }
+
+      splash() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [320, 240, 410, 190, 520].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.045);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + i * 0.045 + 0.12);
+          gain.gain.setValueAtTime(0.11, now + i * 0.045);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.14);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.045);
+          osc.stop(now + i * 0.045 + 0.15);
+        });
+      }
+
+      levelComplete() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5];
+        notes.forEach((n, i) => {
+          this.playTone(n, 'triangle', 0.25, 0.15, i * 0.11);
+        });
+      }
+
+      finalVictory() {
+        const fanfare = [523.25, 523.25, 523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+        fanfare.forEach((n, i) => {
+          this.playTone(n, 'triangle', 0.28, 0.16, i * 0.12);
+        });
+      }
+
+      startBGM() {
+        this.bgmPlaying = true;
+        if (this.muted) return;
+        if (this.bgmInterval) return;
+
+        const melody = [
+          523.25, 587.33, 659.25, 783.99,
+          659.25, 587.33, 523.25, 392.00,
+          440.00, 523.25, 587.33, 659.25,
+          587.33, 523.25, 440.00, 392.00
+        ];
+
+        this.bgmInterval = setInterval(() => {
+          if (this.muted || !this.bgmPlaying) return;
+          const freq = melody[this.noteIdx % melody.length];
+          this.playTone(freq, 'sine', 0.35, 0.035, 0);
+          this.noteIdx++;
+        }, 520);
+      }
+
+      stopBGM() {
+        if (this.bgmInterval) {
+          clearInterval(this.bgmInterval);
+          this.bgmInterval = null;
+        }
+      }
+    }
+
+    const soundFX = new SoundEngine();
+
+    // ========================================================================
+    // 2. LEVEL METADATA & COMPLETE 30-QUESTION BANK
+    // ========================================================================
+    const LEVELS_META = [
+      {
+        id: 1,
+        arabicTitle: 'عَالَمُ الْأَوْزَانِ',
+        englishTitle: 'The World of Patterns',
+        indonesianDesc: 'Mengenal pola dasar Mizan Sharfi (فَعَلَ) dan huruf-huruf akar kata.',
+        accent: 'bg-[#21B8D0] text-white border-b-4 border-[#173B65]',
+        badgeBg: 'bg-[#21B8D0]/15 text-[#173B65] border-[#21B8D0]'
+      },
+      {
+        id: 2,
+        arabicTitle: 'جَزِيرَةُ الْمُشْتَقَّاتِ',
+        englishTitle: 'The Island of Derived Words',
+        indonesianDesc: 'Mengenal Isim Fa’il (فَاعِلٌ - pelaku) dan Isim Maf’ul (مَفْعُولٌ - objek).',
+        accent: 'bg-[#F5C84C] text-[#173B65] border-b-4 border-[#B95D19]',
+        badgeBg: 'bg-[#F5C84C]/30 text-[#173B65] border-[#F5C84C]'
+      },
+      {
+        id: 3,
+        arabicTitle: 'تَحَدِّي الصَّرْفِ',
+        englishTitle: 'The Morphology Challenge',
+        indonesianDesc: 'Menerapkan pola Sharf pada berbagai akar kata dan membedakan maknanya.',
+        accent: 'bg-[#B95D19] text-white border-b-4 border-[#173B65]',
+        badgeBg: 'bg-[#B95D19]/15 text-[#B95D19] border-[#B95D19]'
+      }
+    ];
+
+    const QUESTIONS_DB = [
+      // LEVEL 1: عَالَمُ الْأَوْزَانِ (Q1 - Q10)
+      {
+        id: 1, level: 1,
+        question: 'مَا وَزْنُ كَلِمَةِ كَتَبَ؟',
+        options: ['فَعَلَ', 'فَاعِلٌ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 0,
+        explanation: 'Kata كَتَبَ terdiri dari 3 huruf asli berharakat fathah (ك = ف، ت = ع، ب = ل), sehingga wazannya adalah فَعَلَ.'
+      },
+      {
+        id: 2, level: 1,
+        question: 'مَا الْحُرُوفُ الْأَصْلِيَّةُ فِي كَلِمَةِ نَصَرَ؟',
+        options: ['ن، ص، ر', 'ك، ت، ب', 'ج، ل، س', 'ض، ر، ب'],
+        correctIndex: 0,
+        explanation: 'Huruf-huruf asli (akar kata) dari نَصَرَ (telah menolong) adalah ن (Nun), ص (Shad), dan ر (Ra).'
+      },
+      {
+        id: 3, level: 1,
+        question: 'عَلَى أَيِّ وَزْنٍ تَأْتِي كَلِمَةُ جَلَسَ؟',
+        options: ['فَاعِلٌ', 'فَعَلَ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 1,
+        explanation: 'Kata جَلَسَ (telah duduk) mengikuti pola dasar fi’il tsulatsi mujarrad yaitu فَعَلَ (ج = ف، ل = ع، س = ل).'
+      },
+      {
+        id: 4, level: 1,
+        question: 'كَمْ عَدَدُ الْحُرُوفِ الْأَصْلِيَّةِ فِي الْفِعْلِ الثُّلَاثِيِّ الْمُجَرَّدِ؟',
+        options: ['حَرْفَانِ', 'ثَلَاثَةُ أَحْرُفٍ', 'أَرْبَعَةُ أَحْرُفٍ', 'خَمْسَةُ أَحْرُفٍ'],
+        correctIndex: 1,
+        explanation: 'Fi’il Tsulatsi Mujarrad (الْفِعْلُ الثُّلَاثِيُّ الْمُجَرَّدُ) selalu memiliki 3 huruf asli (ثَلَاثَةُ أَحْرُفٍ) yang diwakili oleh ف، ع، ل.'
+      },
+      {
+        id: 5, level: 1,
+        question: 'مَاذَا تُمَثِّلُ الْفَاءُ فِي الْمِيزَانِ الصَّرْفِيِّ؟',
+        options: ['الْحَرْفَ الْأَصْلِيَّ الْأَوَّلَ', 'الْحَرْفَ الْأَصْلِيَّ الثَّانِيَ', 'الْحَرْفَ الْأَصْلِيَّ الثَّالِثَ', 'الْحَرْفَ الزَّائِدَ'],
+        correctIndex: 0,
+        explanation: 'Huruf Fa (ف) pada Mizan Sharfi mewakili huruf asli pertama (الْحَرْفَ الْأَصْلِيَّ الْأَوَّلَ) dari sebuah kata.'
+      },
+      {
+        id: 6, level: 1,
+        question: 'مَا وَزْنُ كَلِمَةِ فَتَحَ؟',
+        options: ['فَعَلَ', 'فَاعِلٌ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 0,
+        explanation: 'Kata فَتَحَ (telah membuka) memiliki tiga huruf asli berharakat fathah, sehingga wazannya adalah فَعَلَ.'
+      },
+      {
+        id: 7, level: 1,
+        question: 'مَاذَا تُمَثِّلُ الْعَيْنُ فِي الْمِيزَانِ الصَّرْفِيِّ؟',
+        options: ['الْحَرْفَ الْأَوَّلَ', 'الْحَرْفَ الثَّانِيَ', 'الْحَرْفَ الثَّالِثَ', 'الْحَرْفَ الزَّائِدَ'],
+        correctIndex: 1,
+        explanation: 'Huruf ‘Ain (ع) pada Mizan Sharfi mewakili huruf asli kedua (الْحَرْفَ الثَّانِيَ) dari kata dasar.'
+      },
+      {
+        id: 8, level: 1,
+        question: 'مَا وَزْنُ كَلِمَةِ دَخَلَ؟',
+        options: ['فَعَلَ', 'فَاعِلٌ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 0,
+        explanation: 'Kata دَخَلَ (telah masuk) sejajar dengan فَعَلَ (د = ف، خ = ع، ل = ل).'
+      },
+      {
+        id: 9, level: 1,
+        question: 'مَاذَا تُمَثِّلُ اللَّامُ فِي الْمِيزَانِ الصَّرْفِيِّ؟',
+        options: ['الْحَرْفَ الْأَوَّلَ', 'الْحَرْفَ الثَّانِيَ', 'الْحَرْفَ الثَّالِثَ', 'الْحَرْفَ الزَّائِدَ'],
+        correctIndex: 2,
+        explanation: 'Huruf Lam (ل) pada Mizan Sharfi mewakili huruf asli ketiga (الْحَرْفَ الثَّالِثَ) dari sebuah kata.'
+      },
+      {
+        id: 10, level: 1,
+        question: 'مَا وَزْنُ كَلِمَةِ خَرَجَ؟',
+        options: ['فَعَلَ', 'فَاعِلٌ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 0,
+        explanation: 'Kata خَرَجَ (telah keluar) adalah kata kerja dasar 3 huruf dengan wazan فَعَلَ.'
+      },
+
+      // LEVEL 2: جَزِيرَةُ الْمُشْتَقَّاتِ (Q11 - Q20)
+      {
+        id: 11, level: 2,
+        question: 'مَا وَزْنُ كَلِمَةِ كَاتِبٌ؟',
+        options: ['فَعَلَ', 'فَاعِلٌ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 1,
+        explanation: 'كَاتِبٌ (penulis / orang yang menulis) memiliki tambahan Alif setelah huruf pertama, sehingga wazannya فَاعِلٌ.'
+      },
+      {
+        id: 12, level: 2,
+        question: 'مَا وَزْنُ كَلِمَةِ مَكْتُوبٌ؟',
+        options: ['فَعَلَ', 'فَاعِلٌ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 2,
+        explanation: 'مَكْتُوبٌ (sesuatu yang ditulis) diawali Mim berfathah dan Wawu sukun sebelum huruf terakhir, wazannya مَفْعُولٌ.'
+      },
+      {
+        id: 13, level: 2,
+        question: 'عَلَى أَيِّ وَزْنٍ تَأْتِي كَلِمَةُ نَاصِرٌ؟',
+        options: ['فَاعِلٌ', 'فَعَلَ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 0,
+        explanation: 'نَاصِرٌ (penolong / orang yang menolong) adalah Isim Fa’il yang berwazan فَاعِلٌ.'
+      },
+      {
+        id: 14, level: 2,
+        question: 'مَا وَزْنُ كَلِمَةِ مَضْرُوبٌ؟',
+        options: ['فَعَلَ', 'مَفْعُولٌ', 'فَاعِلٌ', 'فَعِيلٌ'],
+        correctIndex: 1,
+        explanation: 'مَضْرُوبٌ (yang dipukul) berasal dari akar ض-ر-ب dengan pola Isim Maf’ul yaitu مَفْعُولٌ.'
+      },
+      {
+        id: 15, level: 2,
+        question: 'مَا وَزْنُ كَلِمَةِ جَالِسٌ؟',
+        options: ['فَعَلَ', 'فَاعِلٌ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 1,
+        explanation: 'جَالِسٌ (orang yang duduk) dibentuk dari جَلَسَ mengikuti pola Isim Fa’il: فَاعِلٌ.'
+      },
+      {
+        id: 16, level: 2,
+        question: 'مَا وَزْنُ كَلِمَةِ مَنْصُورٌ؟',
+        options: ['فَعَلَ', 'فَاعِلٌ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 2,
+        explanation: 'مَنْصُورٌ (orang yang ditolong) adalah Isim Maf’ul dari نَصَرَ dan berwazan مَفْعُولٌ.'
+      },
+      {
+        id: 17, level: 2,
+        question: 'مَا اسْمُ الْفَاعِلِ مِنَ الْفِعْلِ كَتَبَ؟',
+        options: ['مَكْتُوبٌ', 'كَاتِبٌ', 'كِتَابٌ', 'كَتَبَ'],
+        correctIndex: 1,
+        explanation: 'Isim Fa’il (pelaku) dari كَتَبَ dibentuk dengan wazan فَاعِلٌ menjadi كَاتِبٌ (penulis).'
+      },
+      {
+        id: 18, level: 2,
+        question: 'مَا اسْمُ الْمَفْعُولِ مِنَ الْفِعْلِ نَصَرَ؟',
+        options: ['نَاصِرٌ', 'نَصَرَ', 'مَنْصُورٌ', 'نَصْرٌ'],
+        correctIndex: 2,
+        explanation: 'Isim Maf’ul (yang dikenai pekerjaan) dari نَصَرَ dibentuk dengan wazan مَفْعُولٌ menjadi مَنْصُورٌ.'
+      },
+      {
+        id: 19, level: 2,
+        question: 'مَا وَزْنُ كَلِمَةِ ضَارِبٌ؟',
+        options: ['فَاعِلٌ', 'مَفْعُولٌ', 'فَعَلَ', 'فَعِيلٌ'],
+        correctIndex: 0,
+        explanation: 'ضَارِبٌ (orang yang memukul) mengikuti pola فَاعِلٌ.'
+      },
+      {
+        id: 20, level: 2,
+        question: 'مَا مَعْنَى كَلِمَةِ مَكْتُوبٌ؟',
+        options: ['شَخْصٌ يَكْتُبُ', 'شَيْءٌ مَكْتُوبٌ', 'فِعْلُ الْكِتَابَةِ', 'مَكَانُ الْكِتَابَةِ'],
+        correctIndex: 1,
+        explanation: 'مَكْتُوبٌ adalah Isim Maf’ul, sehingga bermakna "sesuatu yang ditulis / tertulis" (شَيْءٌ مَكْتُوبٌ).'
+      },
+
+      // LEVEL 3: تَحَدِّي الصَّرْفِ (Q21 - Q30)
+      {
+        id: 21, level: 3,
+        question: 'مَا اسْمُ الْفَاعِلِ مِنَ الْجِذْرِ ك، ت، ب؟',
+        options: ['مَكْتُوبٌ', 'كَاتِبٌ', 'كِتَابٌ', 'كَتَبَ'],
+        correctIndex: 1,
+        explanation: 'Dari akar ك، ت، ب, bentuk Isim Fa’il (pelaku) berwazan فَاعِلٌ adalah كَاتِبٌ.'
+      },
+      {
+        id: 22, level: 3,
+        question: 'مَا اسْمُ الْمَفْعُولِ مِنَ الْجِذْرِ ن، ص، ر؟',
+        options: ['نَاصِرٌ', 'نَصَرَ', 'مَنْصُورٌ', 'نَصْرٌ'],
+        correctIndex: 2,
+        explanation: 'Dari akar ن، ص، ر, bentuk Isim Maf’ul (yang ditolong) berwazan مَفْعُولٌ adalah مَنْصُورٌ.'
+      },
+      {
+        id: 23, level: 3,
+        question: 'أَيُّ كَلِمَةٍ هِيَ فِعْلٌ مَاضٍ؟',
+        options: ['كَاتِبٌ', 'مَكْتُوبٌ', 'كَتَبَ', 'كِتَابٌ'],
+        correctIndex: 2,
+        explanation: 'كَتَبَ (telah menulis) adalah Fi’il Madhi (kata kerja lampau) berwazan فَعَلَ.'
+      },
+      {
+        id: 24, level: 3,
+        question: 'مَا وَزْنُ اسْمِ الْفَاعِلِ مِنَ الْفِعْلِ الثُّلَاثِيِّ الْمُجَرَّدِ؟',
+        options: ['فَاعِلٌ', 'مَفْعُولٌ', 'فَعَلَ', 'فَعِيلٌ'],
+        correctIndex: 0,
+        explanation: 'Wazan standar untuk Isim Fa’il dari Fi’il Tsulatsi Mujarrad adalah فَاعِلٌ.'
+      },
+      {
+        id: 25, level: 3,
+        question: 'مَا وَزْنُ اسْمِ الْمَفْعُولِ مِنَ الْفِعْلِ الثُّلَاثِيِّ الْمُجَرَّدِ؟',
+        options: ['فَاعِلٌ', 'مَفْعُولٌ', 'فَعَلَ', 'فَعِيلٌ'],
+        correctIndex: 1,
+        explanation: 'Wazan standar untuk Isim Maf’ul dari Fi’il Tsulatsi Mujarrad adalah مَفْعُولٌ.'
+      },
+      {
+        id: 26, level: 3,
+        question: 'مَا الْفَرْقُ بَيْنَ كَاتِبٌ وَمَكْتُوبٌ؟',
+        options: ['لَا فَرْقَ بَيْنَهُمَا', 'يَخْتَلِفَانِ فِي الْوَزْنِ وَالْمَعْنَى', 'كِلَاهُمَا فِعْلٌ مَاضٍ', 'كِلَاهُمَا حَرْفٌ'],
+        correctIndex: 1,
+        explanation: 'كَاتِبٌ (فَاعِلٌ = penulis) dan مَكْتُوبٌ (مَفْعُولٌ = yang ditulis) berbeda baik dari segi wazan maupun maknanya.'
+      },
+      {
+        id: 27, level: 3,
+        question: 'مَا الْكَلِمَةُ الَّتِي تَأْتِي عَلَى وَزْنِ فَاعِلٌ مِنَ الْجِذْرِ ض، ر، ب؟',
+        options: ['مَضْرُوبٌ', 'ضَارِبٌ', 'ضَرَبَ', 'ضَرْبٌ'],
+        correctIndex: 1,
+        explanation: 'Memasukkan akar ض، ر، ب ke wazan فَاعِلٌ menghasilkan kata ضَارِبٌ (orang yang memukul).'
+      },
+      {
+        id: 28, level: 3,
+        question: 'مَا الْكَلِمَةُ الَّتِي تَأْتِي عَلَى وَزْنِ مَفْعُولٌ مِنَ الْجِذْرِ ض، ر، ب؟',
+        options: ['ضَارِبٌ', 'ضَرَبَ', 'مَضْرُوبٌ', 'ضَرْبٌ'],
+        correctIndex: 2,
+        explanation: 'Memasukkan akar ض، ر، ب ke wazan مَفْعُولٌ menghasilkan kata مَضْرُوبٌ (yang dipukul).'
+      },
+      {
+        id: 29, level: 3,
+        question: 'مَا التَّرْتِيبُ الصَّحِيحُ لِلْفِعْلِ وَاسْمِ الْفَاعِلِ وَاسْمِ الْمَفْعُولِ؟',
+        options: ['كَتَبَ، كَاتِبٌ، مَكْتُوبٌ', 'كَاتِبٌ، كَتَبَ، مَكْتُوبٌ', 'مَكْتُوبٌ، كَاتِبٌ، كَتَبَ', 'كَتَبَ، مَكْتُوبٌ، كَاتِبٌ'],
+        correctIndex: 0,
+        explanation: 'Urutan yang benar adalah: Fi’il (كَتَبَ) → Isim Fa’il (كَاتِبٌ) → Isim Maf’ul (مَكْتُوبٌ).'
+      },
+      {
+        id: 30, level: 3,
+        question: 'مَا وَزْنُ كَلِمَةِ مَفْتُوحٌ؟',
+        options: ['فَاعِلٌ', 'فَعَلَ', 'مَفْعُولٌ', 'فَعِيلٌ'],
+        correctIndex: 2,
+        explanation: 'مَفْتُوحٌ (yang dibuka) berasal dari فَتَحَ dan mengikuti pola Isim Maf’ul yaitu مَفْعُولٌ.'
+      }
+    ];
+
+    // ========================================================================
+    // 3. CONSISTENT SVG MASCOT AVATARS
+    // ========================================================================
+    function batbutAvatarSVG(size = 48) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 80 80" class="shrink-0 drop-shadow">
+          <circle cx="40" cy="40" r="38" fill="#FFF5D9" stroke="#F5C84C" stroke-width="3.5" />
+          <ellipse cx="34" cy="17" rx="3.2" ry="6.5" transform="rotate(-18 34 17)" fill="#F5C84C" />
+          <ellipse cx="40" cy="15" rx="3.5" ry="7.5" fill="#F5C84C" />
+          <ellipse cx="46" cy="17" rx="3.2" ry="6.5" transform="rotate(18 46 17)" fill="#F5C84C" />
+          <ellipse cx="40" cy="44" rx="26" ry="24" fill="#F5C84C" />
+          <circle cx="30" cy="39" r="5.8" fill="#173B65" />
+          <circle cx="50" cy="39" r="5.8" fill="#173B65" />
+          <circle cx="31.8" cy="37" r="2.2" fill="#FFFFFF" />
+          <circle cx="51.8" cy="37" r="2.2" fill="#FFFFFF" />
+          <ellipse cx="23" cy="46.5" rx="4.8" ry="2.8" fill="#FDA4AF" />
+          <ellipse cx="57" cy="46.5" rx="4.8" ry="2.8" fill="#FDA4AF" />
+          <ellipse cx="40" cy="48.5" rx="9.5" ry="5.5" fill="#B95D19" />
+          <path d="M33 48.5 Q40 52.5 47 48.5" stroke="#FFF5D9" stroke-width="1.6" fill="none" />
+        </svg>
+      `;
+    }
+
+    function binguAvatarSVG(size = 48) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 80 80" class="shrink-0 drop-shadow">
+          <circle cx="40" cy="40" r="38" fill="#FFF5D9" stroke="#21B8D0" stroke-width="3.5" />
+          <ellipse cx="40" cy="15" rx="3" ry="6" transform="rotate(-15 40 15)" fill="#173B65" />
+          <ellipse cx="40" cy="43" rx="26" ry="24" fill="#173B65" />
+          <circle cx="31.5" cy="41" r="11.5" fill="#FFF5D9" />
+          <circle cx="48.5" cy="41" r="11.5" fill="#FFF5D9" />
+          <ellipse cx="40" cy="50" rx="17" ry="13.5" fill="#FFF5D9" />
+          <circle cx="31.5" cy="39" r="5.2" fill="#0F172A" />
+          <circle cx="48.5" cy="39" r="5.2" fill="#0F172A" />
+          <circle cx="33.2" cy="37.2" r="2" fill="#FFFFFF" />
+          <circle cx="50.2" cy="37.2" r="2" fill="#FFFFFF" />
+          <ellipse cx="24" cy="46.5" rx="4.2" ry="2.5" fill="#FDA4AF" />
+          <ellipse cx="56" cy="46.5" rx="4.2" ry="2.5" fill="#FDA4AF" />
+          <polygon points="34,47 46,47 40,55" fill="#B95D19" />
+          <path d="M21 61 Q40 68 59 61" stroke="#21B8D0" stroke-width="6.5" stroke-linecap="round" fill="none" />
+        </svg>
+      `;
+    }
+
+    // ========================================================================
+    // 4. THREE.JS 3D WORLD & CHARACTER ANIMATION ENGINE
+    // ========================================================================
+    const threeState = {
+      screen: 'welcome',
+      currentLevel: 1,
+      platformIndex: 0,
+      batbutState: 'idle',
+      binguState: 'idle',
+      jumpTrigger: 0,
+      lastJumpTrigger: 0,
+      jumpProgress: 1,
+      jumpFrom: new THREE.Vector3(0, 0.37, 0),
+      jumpTo: new THREE.Vector3(0, 0.37, 0),
+      splashTrigger: 0,
+      lastSplashTrigger: 0,
+      splashProgress: 1
+    };
+
+    function initThreeWorld() {
+      const container = document.getElementById('three-canvas-container');
+      if (!container) return;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#7DD3FC');
+      scene.fog = new THREE.Fog('#BAE6FD', 45, 130);
+
+      const camera = new THREE.PerspectiveCamera(
+        44,
+        container.clientWidth / Math.max(container.clientHeight, 1),
+        0.1,
+        200
+      );
+      camera.position.set(0, 5.2, 10.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const hemiLight = new THREE.HemisphereLight('#F8FAFC', '#60A5FA', 0.78);
+      hemiLight.position.set(0, 30, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight('#FEF3C7', 0.72);
+      dirLight.position.set(14, 24, 16);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 75;
+      const d = 24;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      const sunMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(2.6, 24, 24),
+        new THREE.MeshBasicMaterial({ color: '#F5C84C' })
+      );
+      sunMesh.position.set(18, 19, -45);
+      scene.add(sunMesh);
+
+      // Crystal-clear lake water & lake bed
+      const lakeBed = new THREE.Mesh(
+        new THREE.PlaneGeometry(240, 240),
+        new THREE.MeshStandardMaterial({ color: '#173B65', roughness: 0.9 })
+      );
+      lakeBed.rotation.x = -Math.PI / 2;
+      lakeBed.position.y = -1.6;
+      scene.add(lakeBed);
+
+      const waterGeo = new THREE.PlaneGeometry(220, 220, 64, 64);
+      const waterPosAttr = waterGeo.attributes.position;
+      const waterBaseZ = new Float32Array(waterPosAttr.count);
+      for (let i = 0; i < waterPosAttr.count; i++) {
+        waterBaseZ[i] = waterPosAttr.getZ(i);
+      }
+
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: '#21B8D0',
+        roughness: 0.32,
+        metalness: 0.06,
+        transparent: true,
+        opacity: 0.92
+      });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.y = -0.58;
+      waterMesh.receiveShadow = true;
+      scene.add(waterMesh);
+
+      // THREE DISTINCT LEVEL ENVIRONMENT GROUPS
+      const level1Group = new THREE.Group();
+      const level2Group = new THREE.Group();
+      const level3Group = new THREE.Group();
+      scene.add(level1Group);
+      scene.add(level2Group);
+      scene.add(level3Group);
+
+      // LEVEL 1: THE KNOWLEDGE LAKE (TROPICAL GREEN ISLANDS & WATERFALLS)
+      const l1HillsMat = new THREE.MeshStandardMaterial({ color: '#4ADE80', roughness: 0.85 });
+      const l1CliffMat = new THREE.MeshStandardMaterial({ color: '#B95D19', roughness: 0.88 });
+      const l1TrunkMat = new THREE.MeshStandardMaterial({ color: '#854D0E', roughness: 0.9 });
+      const l1LeafMat = new THREE.MeshStandardMaterial({ color: '#22C55E', roughness: 0.78 });
+      const l1WaterfallMat = new THREE.MeshStandardMaterial({
+        color: '#FFF5D9',
+        emissive: '#21B8D0',
+        emissiveIntensity: 0.22,
+        transparent: true,
+        opacity: 0.88
+      });
+
+      const l1Waterfalls = [];
+      const l1IslandsData = [
+        { x: -18, z: -48, r: 12, h: 11, hasWaterfall: true },
+        { x: 19, z: -52, r: 13, h: 13, hasWaterfall: true },
+        { x: -34, z: -38, r: 10, h: 8, hasWaterfall: false },
+        { x: 35, z: -40, r: 10, h: 9, hasWaterfall: false },
+        { x: -7.5, z: -6, r: 2.3, h: 1.4, hasWaterfall: false },
+        { x: 7.8, z: -13, r: 2.5, h: 1.6, hasWaterfall: false },
+        { x: -8.2, z: -22, r: 2.6, h: 1.5, hasWaterfall: false },
+        { x: 8.0, z: -31, r: 2.4, h: 1.7, hasWaterfall: false }
+      ];
+
+      l1IslandsData.forEach((isl, idx) => {
+        const g = new THREE.Group();
+        g.position.set(isl.x, -0.5, isl.z);
+
+        const cliff = new THREE.Mesh(
+          new THREE.CylinderGeometry(isl.r * 0.92, isl.r * 1.15, isl.h, 10),
+          l1CliffMat
+        );
+        cliff.position.y = isl.h * 0.5;
+        g.add(cliff);
+
+        const grassCap = new THREE.Mesh(
+          new THREE.SphereGeometry(isl.r * 0.98, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+          l1HillsMat
+        );
+        grassCap.scale.set(1, 0.35, 1);
+        grassCap.position.y = isl.h;
+        g.add(grassCap);
+
+        const treeCount = isl.r > 5 ? 4 : 2;
+        for (let tr = 0; tr < treeCount; tr++) {
+          const ang = (tr / treeCount) * Math.PI * 2 + idx;
+          const dist = isl.r * 0.45;
+          const tx = Math.cos(ang) * dist;
+          const tz = Math.sin(ang) * dist;
+          const ty = isl.h + isl.r * 0.22;
+
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.4, 8), l1TrunkMat);
+          trunk.position.set(tx, ty + 0.6, tz);
+          g.add(trunk);
+
+          const crown = new THREE.Mesh(new THREE.SphereGeometry(1.05, 12, 12), l1LeafMat);
+          crown.position.set(tx, ty + 1.65, tz);
+          g.add(crown);
+
+          const flowerColors = ['#F9A8D4', '#FDE047', '#FDA4AF', '#D8B4FE'];
+          const flower = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.28, 0),
+            new THREE.MeshStandardMaterial({ color: flowerColors[(tr + idx) % flowerColors.length] })
+          );
+          flower.position.set(tx + 0.75, ty + 0.15, tz + 0.55);
+          g.add(flower);
+        }
+
+        if (isl.hasWaterfall) {
+          const wf = new THREE.Mesh(new THREE.BoxGeometry(2.8, isl.h * 0.98, 0.6), l1WaterfallMat);
+          wf.position.set(0, isl.h * 0.5, isl.r * 0.92);
+          g.add(wf);
+          l1Waterfalls.push(wf);
+
+          const foam = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.6, 3.2, 0.35, 14),
+            new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.85 })
+          );
+          foam.position.set(0, 0.15, isl.r * 0.98);
+          g.add(foam);
+        }
+
+        level1Group.add(g);
+      });
+
+      // LEVEL 2: THE FROZEN ISLAND (SNOWY MOUNTAINS & ICEBERGS)
+      const mountainRockMat = new THREE.MeshStandardMaterial({ color: '#60A5FA', roughness: 0.88 });
+      const snowCapMat = new THREE.MeshStandardMaterial({
+        color: '#F1F5F9',
+        emissive: '#BAE6FD',
+        emissiveIntensity: 0.08,
+        roughness: 0.6
+      });
+      const reflectionMat = new THREE.MeshBasicMaterial({
+        color: '#BAE6FD',
+        transparent: true,
+        opacity: 0.22
+      });
+
+      const l2MountainSpecs = [
+        { x: -30, z: -56, r: 17, h: 22 },
+        { x: -12, z: -60, r: 20, h: 28 },
+        { x: 9, z: -62, r: 22, h: 31 },
+        { x: 28, z: -56, r: 18, h: 24 },
+        { x: -44, z: -42, r: 14, h: 17 },
+        { x: 45, z: -40, r: 15, h: 18 }
+      ];
+
+      const mountainReflections = [];
+      l2MountainSpecs.forEach((m, idx) => {
+        const mGroup = new THREE.Group();
+        mGroup.position.set(m.x, -0.6, m.z);
+
+        const peak = new THREE.Mesh(new THREE.ConeGeometry(m.r, m.h, 7), mountainRockMat);
+        peak.position.y = m.h * 0.5;
+        peak.rotation.y = idx * 0.7;
+        mGroup.add(peak);
+
+        const snowCap = new THREE.Mesh(
+          new THREE.ConeGeometry(m.r * 0.56, m.h * 0.56, 7),
+          snowCapMat
+        );
+        snowCap.position.y = m.h * 0.73;
+        snowCap.rotation.y = idx * 0.7;
+        mGroup.add(snowCap);
+
+        const refl = new THREE.Mesh(
+          new THREE.ConeGeometry(m.r * 0.75, m.h * 0.5, 7),
+          reflectionMat
+        );
+        refl.scale.set(1, -1, 0.25);
+        refl.position.set(0, -0.02, m.r * 0.55);
+        mGroup.add(refl);
+        mountainReflections.push(refl);
+
+        level2Group.add(mGroup);
+      });
+
+      const icebergs = [];
+      const icebergCoords = [
+        [-6.2, -3.5, 1.15], [6.4, -7.0, 1.25], [-6.8, -12.5, 1.4], [6.2, -17.0, 1.2],
+        [-6.5, -23.0, 1.45], [7.0, -28.0, 1.3], [-6.2, -33.5, 1.4], [6.5, -37.5, 1.25]
+      ];
+
+      const icebergBodyMat = new THREE.MeshStandardMaterial({
+        color: '#38BDF8',
+        roughness: 0.45,
+        metalness: 0.04
+      });
+      const icebergSnowMat = new THREE.MeshStandardMaterial({
+        color: '#F1F5F9',
+        roughness: 0.58
+      });
+
+      icebergCoords.forEach(([ix, iz, baseScale], idx) => {
+        const berg = new THREE.Group();
+        berg.position.set(ix, -0.35, iz);
+        berg.scale.setScalar(baseScale);
+
+        const floe = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.4, 0.65, 8), icebergBodyMat);
+        floe.receiveShadow = true;
+        berg.add(floe);
+
+        const spire = new THREE.Mesh(
+          new THREE.ConeGeometry(1.3, 2.4 + (idx % 3) * 0.55, 6),
+          icebergSnowMat
+        );
+        spire.position.set(-0.15, 1.15, 0.1);
+        spire.rotation.y = idx * 0.9;
+        berg.add(spire);
+
+        const subSpire = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.4, 5), icebergBodyMat);
+        subSpire.position.set(0.7, 0.65, -0.2);
+        berg.add(subSpire);
+
+        level2Group.add(berg);
+        icebergs.push({ group: berg, baseScale, phase: idx * 0.9, baseY: -0.35 });
+      });
+
+      // LEVEL 3: THE CHALLENGE SUMMIT (ICE CASTLE, PEAKS & AURORA)
+      const l3PeakMat = new THREE.MeshStandardMaterial({ color: '#6366F1', roughness: 0.8 });
+      [
+        { x: -28, z: -58, r: 16, h: 30 },
+        { x: 28, z: -58, r: 16, h: 30 },
+        { x: -42, z: -45, r: 14, h: 24 },
+        { x: 42, z: -45, r: 14, h: 24 }
+      ].forEach((pk) => {
+        const pg = new THREE.Group();
+        pg.position.set(pk.x, -0.6, pk.z);
+        const body = new THREE.Mesh(new THREE.ConeGeometry(pk.r, pk.h, 6), l3PeakMat);
+        body.position.y = pk.h * 0.5;
+        pg.add(body);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(pk.r * 0.58, pk.h * 0.58, 6), snowCapMat);
+        cap.position.y = pk.h * 0.74;
+        pg.add(cap);
+        level3Group.add(pg);
+      });
+
+      const castleGroup = new THREE.Group();
+      castleGroup.position.set(0, -0.4, -52);
+      const castleIceMat = new THREE.MeshStandardMaterial({
+        color: '#E0F2FE',
+        emissive: '#7DD3FC',
+        emissiveIntensity: 0.25,
+        roughness: 0.25,
+        metalness: 0.1
+      });
+      const castleSpireMat = new THREE.MeshStandardMaterial({
+        color: '#F8FAFC',
+        emissive: '#A5B4FC',
+        emissiveIntensity: 0.3,
+        roughness: 0.2
+      });
+
+      const citadel = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 8), castleIceMat);
+      citadel.position.y = 4;
+      castleGroup.add(citadel);
+
+      [
+        { x: 0, z: 0, r: 2.6, h: 16, spireH: 7 },
+        { x: -5.5, z: 1.5, r: 1.7, h: 12, spireH: 5 },
+        { x: 5.5, z: 1.5, r: 1.7, h: 12, spireH: 5 },
+        { x: -9.0, z: -1.0, r: 1.4, h: 9.5, spireH: 4 },
+        { x: 9.0, z: -1.0, r: 1.4, h: 9.5, spireH: 4 }
+      ].forEach((tw) => {
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(tw.r * 0.9, tw.r, tw.h, 8), castleIceMat);
+        tower.position.set(tw.x, tw.h * 0.5, tw.z);
+        castleGroup.add(tower);
+
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(tw.r * 1.15, tw.spireH, 8), castleSpireMat);
+        roof.position.set(tw.x, tw.h + tw.spireH * 0.5, tw.z);
+        castleGroup.add(roof);
+      });
+      level3Group.add(castleGroup);
+
+      const auroraRibbons = [];
+      const auroraColors = ['#6EE7B7', '#7DD3FC', '#D8B4FE'];
+      auroraColors.forEach((col, aIdx) => {
+        const ribbon = new THREE.Mesh(
+          new THREE.PlaneGeometry(75, 5.5, 24, 1),
+          new THREE.MeshBasicMaterial({
+            color: col,
+            transparent: true,
+            opacity: 0.42,
+            side: THREE.DoubleSide
+          })
+        );
+        ribbon.position.set(0, 17 + aIdx * 2.4, -55 - aIdx * 4);
+        ribbon.rotation.x = 0.25;
+        level3Group.add(ribbon);
+        auroraRibbons.push(ribbon);
+      });
+
+      const l3Crystals = [];
+      for (let cIdx = 0; cIdx < 10; cIdx++) {
+        const side = cIdx % 2 === 0 ? -1 : 1;
+        const crys = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.95, 0),
+          new THREE.MeshStandardMaterial({
+            color: cIdx % 3 === 0 ? '#F0ABFC' : '#7DD3FC',
+            emissive: cIdx % 3 === 0 ? '#C084FC' : '#38BDF8',
+            emissiveIntensity: 0.35,
+            roughness: 0.2
+          })
+        );
+        crys.scale.set(0.85, 1.9, 0.85);
+        crys.position.set(side * (6.2 + (cIdx % 3) * 1.4), 1.6, -cIdx * 4.2 - 2);
+        level3Group.add(crys);
+        l3Crystals.push(crys);
+      }
+
+      // 11 WIDE FLOATING PLATFORMS + LEVEL 3 FROZEN BRIDGES
+      const platformsGroup = new THREE.Group();
+      scene.add(platformsGroup);
+
+      const platformPositions = [];
+      const platformMeshes = [];
+
+      const platBaseMat = new THREE.MeshStandardMaterial({ color: '#B95D19', roughness: 0.62, metalness: 0.03 });
+      const platTopMat = new THREE.MeshStandardMaterial({ color: '#4ADE80', emissive: '#22C55E', emissiveIntensity: 0.05, roughness: 0.65 });
+      const platRimMat = new THREE.MeshStandardMaterial({ color: '#F5C84C', roughness: 0.5 });
+      const goldIceTopMat = new THREE.MeshStandardMaterial({ color: '#F5C84C', emissive: '#B95D19', emissiveIntensity: 0.14, roughness: 0.42 });
+
+      for (let i = 0; i <= 10; i++) {
+        const x = Math.sin(i * 0.65) * 1.9;
+        const z = -i * 4.3;
+        const y = 0;
+        platformPositions.push(new THREE.Vector3(x, y, z));
+
+        const platHolder = new THREE.Group();
+        platHolder.position.set(x, y, z);
+
+        const radius = i === 0 || i === 10 ? 2.48 : 2.18;
+        const baseGeo = new THREE.CylinderGeometry(radius, radius * 0.72, 0.72, 14);
+        const baseMesh = new THREE.Mesh(baseGeo, platBaseMat);
+        baseMesh.position.y = -0.08;
+        baseMesh.receiveShadow = true;
+        baseMesh.castShadow = true;
+        platHolder.add(baseMesh);
+
+        const topGeo = new THREE.CylinderGeometry(radius * 1.03, radius * 1.01, 0.18, 16);
+        const topMesh = new THREE.Mesh(
+          topGeo,
+          i === 10 ? goldIceTopMat : platTopMat.clone()
+        );
+        topMesh.position.y = 0.28;
+        topMesh.receiveShadow = true;
+        platHolder.add(topMesh);
+
+        const rimMeshes = [];
+        for (let f = 0; f < 5; f++) {
+          const angle = f * 1.25 + i;
+          const rimDetail = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.16 + (f % 2) * 0.05, 0),
+            platRimMat
+          );
+          rimDetail.scale.set(1.2, 0.75, 1.1);
+          rimDetail.position.set(
+            Math.cos(angle) * (radius * 0.86),
+            0.38,
+            Math.sin(angle) * (radius * 0.86)
+          );
+          platHolder.add(rimDetail);
+          rimMeshes.push(rimDetail);
+        }
+
+        if (i > 0 && i < 10) {
+          const gem = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.21, 0),
+            new THREE.MeshStandardMaterial({
+              color: '#FDE047',
+              emissive: '#F59E0B',
+              emissiveIntensity: 0.35,
+              roughness: 0.2
+            })
+          );
+          gem.position.set(0, 0.74, 0);
+          platHolder.add(gem);
+          platHolder.userData.gem = gem;
+        }
+
+        let bridgeMesh = null;
+        if (i < 10) {
+          const nextX = Math.sin((i + 1) * 0.65) * 1.9;
+          const nextZ = -(i + 1) * 4.3;
+          const midX = (nextX - x) * 0.5;
+          const midZ = (nextZ - z) * 0.5;
+          const dist = Math.hypot(nextX - x, nextZ - z);
+          bridgeMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.05, 0.14, Math.max(0.6, dist - radius * 1.45)),
+            new THREE.MeshStandardMaterial({
+              color: '#E0F2FE',
+              emissive: '#38BDF8',
+              emissiveIntensity: 0.35,
+              roughness: 0.18,
+              transparent: true,
+              opacity: 0.9
+            })
+          );
+          bridgeMesh.position.set(midX, 0.22, midZ);
+          bridgeMesh.rotation.y = Math.atan2(nextX - x, nextZ - z);
+          bridgeMesh.visible = false;
+          platHolder.add(bridgeMesh);
+        }
+
+        if (i === 10) {
+          const arch = new THREE.Mesh(
+            new THREE.TorusGeometry(1.75, 0.14, 14, 36, Math.PI),
+            new THREE.MeshStandardMaterial({
+              color: '#F59E0B',
+              emissive: '#FBBF24',
+              emissiveIntensity: 0.35,
+              roughness: 0.22
+            })
+          );
+          arch.position.y = 0.38;
+          platHolder.add(arch);
+
+          const finishStar = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.44, 0),
+            new THREE.MeshStandardMaterial({
+              color: '#FEF08A',
+              emissive: '#F59E0B',
+              emissiveIntensity: 0.55,
+              roughness: 0.2
+            })
+          );
+          finishStar.position.set(0, 2.55, 0);
+          platHolder.add(finishStar);
+          platHolder.userData.finishStar = finishStar;
+        }
+
+        platformsGroup.add(platHolder);
+        platformMeshes.push({ holder: platHolder, topMesh, bridgeMesh, rimMeshes });
+      }
+
+      // Playful Water Splash Particles & Ripples
+      const splashGroup = new THREE.Group();
+      splashGroup.visible = false;
+      scene.add(splashGroup);
+
+      const splashDroplets = [];
+      const dropletMat = new THREE.MeshStandardMaterial({
+        color: '#E0F2FE',
+        emissive: '#7DD3FC',
+        emissiveIntensity: 0.25,
+        roughness: 0.2
+      });
+      for (let dIdx = 0; dIdx < 16; dIdx++) {
+        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), dropletMat);
+        splashGroup.add(drop);
+        splashDroplets.push({
+          mesh: drop,
+          angle: (dIdx / 16) * Math.PI * 2,
+          speed: 1.4 + (dIdx % 4) * 0.35,
+          vy: 3.2 + (dIdx % 3) * 0.7
+        });
+      }
+
+      const splashRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.4, 0.75, 28),
+        new THREE.MeshBasicMaterial({ color: '#FFFFFF', side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      splashRing.rotation.x = -Math.PI / 2;
+      splashRing.position.y = -0.5;
+      splashGroup.add(splashRing);
+
+      // Soft Drifting Clouds
+      const clouds = [];
+      for (let c = 0; c < 10; c++) {
+        const cloud = new THREE.Group();
+        const cloudMat = new THREE.MeshStandardMaterial({
+          color: '#FFFFFF',
+          roughness: 0.9,
+          transparent: true,
+          opacity: 0.92
+        });
+        for (let p = 0; p < 3; p++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.95 - p * 0.15, 14, 14), cloudMat);
+          puff.position.set((p - 1) * 0.85, p === 1 ? 0.25 : 0, 0);
+          cloud.add(puff);
+        }
+        cloud.position.set((c % 2 === 0 ? -1 : 1) * (9 + (c % 4) * 3.5), 9.0 + (c % 3) * 1.1, -c * 5.2 - 4);
+        scene.add(cloud);
+        clouds.push(cloud);
+      }
+
+      // Gentle Sparkling Snow / Pollen Particles
+      const iceParticleGeo = new THREE.OctahedronGeometry(0.09, 0);
+      const iceParticleMat = new THREE.MeshBasicMaterial({
+        color: '#FFFFFF',
+        transparent: true,
+        opacity: 0.85
+      });
+      const iceParticles = [];
+      for (let s = 0; s < 36; s++) {
+        const pt = new THREE.Mesh(iceParticleGeo, iceParticleMat);
+        pt.position.set(
+          (Math.random() - 0.5) * 22,
+          0.8 + Math.random() * 6.5,
+          4 - Math.random() * 48
+        );
+        scene.add(pt);
+        iceParticles.push({
+          mesh: pt,
+          speedY: 0.25 + Math.random() * 0.35,
+          driftPhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // 3D Character Builders: Batbut & Bingu
+      const buildBatbut = () => {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: '#F5C84C', roughness: 0.68 });
+        const tuftMat = new THREE.MeshStandardMaterial({ color: '#FDE047', roughness: 0.64 });
+        const beakMat = new THREE.MeshStandardMaterial({ color: '#B95D19', roughness: 0.48 });
+        const cheekMat = new THREE.MeshStandardMaterial({ color: '#F9A8D4', roughness: 0.7 });
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+        const eyePupilMat = new THREE.MeshStandardMaterial({ color: '#173B65', roughness: 0.2 });
+
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 24, 24), bodyMat);
+        body.scale.set(1.06, 0.96, 1.02);
+        body.position.y = 0.68;
+        body.castShadow = true;
+        group.add(body);
+
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 12), tuftMat);
+        tail.position.set(0, 0.72, -0.66);
+        tail.rotation.x = -Math.PI / 3;
+        group.add(tail);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.46, 0.05);
+        group.add(headGroup);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 24, 24), bodyMat);
+        head.scale.set(1.08, 0.96, 1.0);
+        head.castShadow = true;
+        headGroup.add(head);
+
+        [-0.14, 0, 0.14].forEach((tx, i) => {
+          const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), tuftMat);
+          tuft.scale.set(0.7, 1.85, 0.7);
+          tuft.position.set(tx, 0.62 + (i === 1 ? 0.06 : 0), 0);
+          tuft.rotation.z = -tx * 1.4;
+          headGroup.add(tuft);
+        });
+
+        const makeEye = (side) => {
+          const eyeHolder = new THREE.Group();
+          eyeHolder.position.set(side * 0.23, 0.08, 0.51);
+          const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 16), eyePupilMat);
+          eyeHolder.add(pupil);
+          const shine1 = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), eyeWhiteMat);
+          shine1.position.set(0.035, 0.04, 0.095);
+          eyeHolder.add(shine1);
+          const shine2 = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeWhiteMat);
+          shine2.position.set(-0.03, -0.03, 0.1);
+          eyeHolder.add(shine2);
+          headGroup.add(eyeHolder);
+          return eyeHolder;
+        };
+        const leftEye = makeEye(-1);
+        const rightEye = makeEye(1);
+
+        [-1, 1].forEach((side) => {
+          const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), cheekMat);
+          cheek.scale.set(1.25, 0.65, 0.45);
+          cheek.position.set(side * 0.37, -0.09, 0.47);
+          headGroup.add(cheek);
+        });
+
+        const upperBeak = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), beakMat);
+        upperBeak.scale.set(1.15, 0.52, 1.25);
+        upperBeak.position.set(0, -0.11, 0.57);
+        headGroup.add(upperBeak);
+
+        const lowerBeak = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 14), beakMat);
+        lowerBeak.scale.set(1.0, 0.38, 1.05);
+        lowerBeak.position.set(0, -0.18, 0.53);
+        headGroup.add(lowerBeak);
+
+        const makeWing = (side) => {
+          const wing = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), bodyMat);
+          wing.scale.set(0.45, 1.25, 0.85);
+          wing.position.set(side * 0.68, 0.72, 0.02);
+          wing.rotation.z = side * 0.25;
+          wing.castShadow = true;
+          group.add(wing);
+          return wing;
+        };
+        const leftWing = makeWing(-1);
+        const rightWing = makeWing(1);
+
+        [-1, 1].forEach((side) => {
+          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), beakMat);
+          foot.scale.set(1.05, 0.38, 1.45);
+          foot.position.set(side * 0.28, 0.07, 0.14);
+          foot.castShadow = true;
+          group.add(foot);
+        });
+
+        return { group, headGroup, leftWing, rightWing, leftEye, rightEye };
+      };
+
+      const buildBingu = () => {
+        const group = new THREE.Group();
+        const coatMat = new THREE.MeshStandardMaterial({ color: '#173B65', roughness: 0.68 });
+        const bellyMat = new THREE.MeshStandardMaterial({ color: '#FFF5D9', roughness: 0.7 });
+        const scarfMat = new THREE.MeshStandardMaterial({ color: '#21B8D0', roughness: 0.55 });
+        const beakMat = new THREE.MeshStandardMaterial({ color: '#B95D19', roughness: 0.48 });
+        const cheekMat = new THREE.MeshStandardMaterial({ color: '#F9A8D4', roughness: 0.7 });
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+        const eyePupilMat = new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.2 });
+
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.72, 24, 24), coatMat);
+        body.scale.set(1.05, 0.98, 1.0);
+        body.position.y = 0.72;
+        body.castShadow = true;
+        group.add(body);
+
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 22), bellyMat);
+        belly.scale.set(0.95, 0.92, 0.65);
+        belly.position.set(0, 0.68, 0.34);
+        group.add(belly);
+
+        const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.11, 12, 28), scarfMat);
+        scarfRing.rotation.x = Math.PI / 2;
+        scarfRing.position.set(0, 1.18, 0.02);
+        group.add(scarfRing);
+
+        const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.44, 0.08), scarfMat);
+        scarfTail.position.set(0.32, 0.96, 0.46);
+        scarfTail.rotation.z = -0.22;
+        group.add(scarfTail);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.54, 0.03);
+        group.add(headGroup);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 24), coatMat);
+        head.scale.set(1.08, 0.96, 1.0);
+        head.castShadow = true;
+        headGroup.add(head);
+
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), coatMat);
+        crown.scale.set(0.7, 1.8, 0.7);
+        crown.position.set(0, 0.63, 0);
+        crown.rotation.z = 0.25;
+        headGroup.add(crown);
+
+        [-1, 1].forEach((side) => {
+          const maskCircle = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), bellyMat);
+          maskCircle.scale.set(1.0, 1.05, 0.45);
+          maskCircle.position.set(side * 0.19, 0.04, 0.48);
+          headGroup.add(maskCircle);
+        });
+        const lowerMask = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 18), bellyMat);
+        lowerMask.scale.set(1.15, 0.75, 0.45);
+        lowerMask.position.set(0, -0.14, 0.48);
+        headGroup.add(lowerMask);
+
+        const makeEye = (side) => {
+          const eyeHolder = new THREE.Group();
+          eyeHolder.position.set(side * 0.21, 0.08, 0.55);
+          const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 16), eyePupilMat);
+          eyeHolder.add(pupil);
+          const shine1 = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), eyeWhiteMat);
+          shine1.position.set(0.032, 0.035, 0.088);
+          eyeHolder.add(shine1);
+          const shine2 = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), eyeWhiteMat);
+          shine2.position.set(-0.028, -0.028, 0.092);
+          eyeHolder.add(shine2);
+          headGroup.add(eyeHolder);
+          return eyeHolder;
+        };
+        const leftEye = makeEye(-1);
+        const rightEye = makeEye(1);
+
+        [-1, 1].forEach((side) => {
+          const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 14), cheekMat);
+          cheek.scale.set(1.25, 0.65, 0.45);
+          cheek.position.set(side * 0.35, -0.09, 0.5);
+          headGroup.add(cheek);
+        });
+
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.28, 14), beakMat);
+        beak.rotation.x = Math.PI / 2;
+        beak.scale.set(1.15, 1.0, 0.75);
+        beak.position.set(0, -0.11, 0.64);
+        headGroup.add(beak);
+
+        const makeFlipper = (side) => {
+          const wing = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), coatMat);
+          wing.scale.set(0.38, 1.35, 0.78);
+          wing.position.set(side * 0.73, 0.76, 0.04);
+          wing.rotation.z = side * 0.28;
+          wing.castShadow = true;
+          group.add(wing);
+          return wing;
+        };
+        const leftWing = makeFlipper(-1);
+        const rightWing = makeFlipper(1);
+
+        [-1, 1].forEach((side) => {
+          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 14), beakMat);
+          foot.scale.set(1.05, 0.38, 1.45);
+          foot.position.set(side * 0.29, 0.07, 0.16);
+          foot.castShadow = true;
+          group.add(foot);
+        });
+
+        return { group, headGroup, leftWing, rightWing, leftEye, rightEye };
+      };
+
+      const batbut = buildBatbut();
+      const bingu = buildBingu();
+      scene.add(batbut.group);
+      scene.add(bingu.group);
+
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.getElapsedTime();
+        const st = threeState;
+
+        const lvl = st.currentLevel || 1;
+        level1Group.visible = lvl === 1;
+        level2Group.visible = lvl === 2;
+        level3Group.visible = lvl === 3;
+
+        const targetSkyColor = lvl === 3 ? '#173B65' : lvl === 2 ? '#93C5FD' : '#7DD3FC';
+        const targetFogColor = lvl === 3 ? '#1E3A8A' : lvl === 2 ? '#BAE6FD' : '#BAE6FD';
+        scene.background.lerp(new THREE.Color(targetSkyColor), 0.12);
+        scene.fog.color.lerp(new THREE.Color(targetFogColor), 0.12);
+
+        const targetWaterColor = lvl === 3 ? '#1D4ED8' : lvl === 2 ? '#21B8D0' : '#21B8D0';
+        waterMat.color.lerp(new THREE.Color(targetWaterColor), 0.12);
+        lakeBed.material.color.set(lvl === 3 ? '#173B65' : lvl === 2 ? '#173B65' : '#173B65');
+
+        sunMesh.visible = lvl !== 3;
+        sunMesh.material.color.set(lvl === 2 ? '#FFF5D9' : '#F5C84C');
+
+        const platTopTarget = lvl === 3 ? '#FFF5D9' : lvl === 2 ? '#FFF5D9' : '#4ADE80';
+        const platBaseTarget = lvl === 3 ? '#173B65' : lvl === 2 ? '#21B8D0' : '#B95D19';
+        const platRimTarget = lvl === 3 ? '#F5C84C' : lvl === 2 ? '#F5C84C' : '#F5C84C';
+        platBaseMat.color.lerp(new THREE.Color(platBaseTarget), 0.12);
+        platRimMat.color.lerp(new THREE.Color(platRimTarget), 0.12);
+
+        for (let i = 0; i < waterPosAttr.count; i++) {
+          const vx = waterPosAttr.getX(i);
+          const vy = waterPosAttr.getY(i);
+          const wave = Math.sin(vx * 0.18 + t * 1.4) * 0.045 + Math.cos(vy * 0.18 + t * 1.1) * 0.045;
+          waterPosAttr.setZ(i, waterBaseZ[i] + wave);
+        }
+        waterPosAttr.needsUpdate = true;
+
+        if (lvl === 1) {
+          l1Waterfalls.forEach((wf, idx) => {
+            wf.material.emissiveIntensity = 0.25 + Math.sin(t * 5 + idx) * 0.08;
+          });
+        } else if (lvl === 2) {
+          mountainReflections.forEach((refl, idx) => {
+            refl.scale.x = 1 + Math.sin(t * 1.8 + idx) * 0.04;
+          });
+          icebergs.forEach((ib) => {
+            ib.group.position.y = ib.baseY + Math.sin(t * 1.3 + ib.phase) * 0.06;
+            ib.group.rotation.y = Math.sin(t * 0.35 + ib.phase) * 0.06;
+          });
+        } else if (lvl === 3) {
+          auroraRibbons.forEach((rib, idx) => {
+            rib.position.x = Math.sin(t * 0.5 + idx * 1.5) * 4.5;
+            rib.material.opacity = 0.35 + Math.sin(t * 1.4 + idx) * 0.12;
+          });
+          l3Crystals.forEach((cr, idx) => {
+            cr.rotation.y = t * 1.2 + idx;
+            cr.position.y = 1.6 + Math.sin(t * 2 + idx) * 0.18;
+          });
+        }
+
+        platformMeshes.forEach((pm, idx) => {
+          if (idx < 10) {
+            pm.topMesh.material.color.set(idx === st.platformIndex ? '#F5C84C' : platTopTarget);
+          }
+          if (pm.bridgeMesh) {
+            pm.bridgeMesh.visible = lvl === 3;
+          }
+          pm.holder.position.y = Math.sin(t * 2 + idx * 0.7) * 0.045;
+          if (pm.holder.userData.gem) {
+            pm.holder.userData.gem.visible = idx > st.platformIndex;
+            pm.holder.userData.gem.rotation.y = t * 2.2 + idx;
+            pm.holder.userData.gem.position.y = 0.74 + Math.sin(t * 3 + idx) * 0.12;
+          }
+          if (pm.holder.userData.finishStar) {
+            pm.holder.userData.finishStar.rotation.y = t * 1.8;
+            pm.holder.userData.finishStar.position.y = 2.55 + Math.sin(t * 2.8) * 0.16;
+          }
+        });
+
+        if (st.jumpTrigger !== st.lastJumpTrigger) {
+          st.lastJumpTrigger = st.jumpTrigger;
+          st.jumpProgress = 0;
+          st.jumpFrom.copy(batbut.group.position);
+          const targetPlat = platformPositions[Math.min(st.platformIndex, 10)];
+          st.jumpTo.set(targetPlat.x - 0.72, 0.37, targetPlat.z + 0.15);
+        }
+
+        if (st.splashTrigger !== st.lastSplashTrigger) {
+          st.lastSplashTrigger = st.splashTrigger;
+          st.splashProgress = 0;
+        }
+
+        const isWideDesktop = window.innerWidth >= 1024;
+
+        if (st.screen !== 'gameplay') {
+          const heroPlat = platformPositions[0];
+          batbut.group.position.set(heroPlat.x - 0.88, 0.37 + Math.abs(Math.sin(t * 3.2)) * 0.12, heroPlat.z + 0.35);
+          batbut.group.rotation.set(0, 0.24 + Math.sin(t * 1.5) * 0.08, 0);
+
+          bingu.group.position.set(heroPlat.x + 0.92, 0.37 + Math.abs(Math.cos(t * 3.0)) * 0.09, heroPlat.z + 0.3);
+          bingu.group.rotation.set(0, -0.26 + Math.cos(t * 1.4) * 0.08, 0);
+
+          const targetCamPos = new THREE.Vector3(0, 2.55, 6.25);
+          camera.position.lerp(targetCamPos, 0.06);
+          camera.lookAt(0, 1.38, 0);
+        } else {
+          const targetPlat = platformPositions[Math.min(st.platformIndex, 10)];
+
+          if (st.splashProgress < 1) {
+            st.splashProgress = Math.min(1, st.splashProgress + dt * 0.78);
+            const sp = st.splashProgress;
+
+            let waterFactor = 0;
+            if (sp < 0.28) waterFactor = sp / 0.28;
+            else if (sp < 0.72) waterFactor = 1;
+            else waterFactor = 1 - (sp - 0.72) / 0.28;
+
+            const arcHop = sp < 0.28
+              ? Math.sin((sp / 0.28) * Math.PI) * 0.85
+              : sp > 0.72
+              ? Math.sin(((sp - 0.72) / 0.28) * Math.PI) * 1.15
+              : Math.sin(t * 18) * 0.08;
+
+            const baseSurfaceY = THREE.MathUtils.lerp(0.37, -0.58, waterFactor);
+            batbut.group.position.set(
+              targetPlat.x - 0.72 - waterFactor * 1.45,
+              baseSurfaceY + arcHop,
+              targetPlat.z + 0.2 + waterFactor * 1.35
+            );
+            bingu.group.position.set(
+              targetPlat.x + 0.78 + waterFactor * 1.45,
+              baseSurfaceY + arcHop * 0.9,
+              targetPlat.z + 0.2 + waterFactor * 1.35
+            );
+
+            batbut.group.rotation.z = Math.sin(sp * Math.PI * 4) * 0.35;
+            bingu.group.rotation.z = -Math.sin(sp * Math.PI * 4) * 0.35;
+
+            if (sp >= 0.22 && sp <= 0.78) {
+              const localT = (sp - 0.22) / 0.56;
+              splashGroup.visible = true;
+              splashGroup.position.set(targetPlat.x, -0.52, targetPlat.z + 1.55);
+              splashRing.scale.setScalar(1 + localT * 3.8);
+              splashRing.material.opacity = Math.max(0, 0.85 * (1 - localT));
+              splashDroplets.forEach((dr) => {
+                const r = dr.speed * localT * 1.6;
+                dr.mesh.position.set(
+                  Math.cos(dr.angle) * r,
+                  Math.max(0, dr.vy * localT - 4.9 * localT * localT),
+                  Math.sin(dr.angle) * r
+                );
+              });
+            } else {
+              splashGroup.visible = false;
+            }
+          } else {
+            splashGroup.visible = false;
+            batbut.group.rotation.z = THREE.MathUtils.lerp(batbut.group.rotation.z, 0, 0.2);
+            bingu.group.rotation.z = THREE.MathUtils.lerp(bingu.group.rotation.z, 0, 0.2);
+
+            if (st.jumpProgress < 1) {
+              st.jumpProgress = Math.min(1, st.jumpProgress + dt * 1.35);
+              const p = st.jumpProgress;
+              const ease = p * (2 - p);
+              batbut.group.position.x = THREE.MathUtils.lerp(st.jumpFrom.x, st.jumpTo.x, ease);
+              batbut.group.position.z = THREE.MathUtils.lerp(st.jumpFrom.z, st.jumpTo.z, ease);
+              batbut.group.position.y = 0.37 + Math.sin(p * Math.PI) * 2.35;
+              batbut.group.rotation.y = Math.PI;
+              batbut.leftWing.rotation.z = Math.sin(p * Math.PI * 6) * 0.85 + 0.55;
+              batbut.rightWing.rotation.z = -Math.sin(p * Math.PI * 6) * 0.85 - 0.55;
+            } else {
+              batbut.group.position.set(targetPlat.x - 0.72, 0.37, targetPlat.z + 0.15);
+              batbut.group.rotation.y = THREE.MathUtils.lerp(batbut.group.rotation.y, 0.22, 0.1);
+            }
+
+            const binguTargetX = targetPlat.x + 0.78;
+            const binguTargetZ = targetPlat.z + 0.18;
+            const distToBinguGoal = Math.hypot(
+              binguTargetX - bingu.group.position.x,
+              binguTargetZ - bingu.group.position.z
+            );
+            bingu.group.position.x = THREE.MathUtils.lerp(bingu.group.position.x, binguTargetX, 0.085);
+            bingu.group.position.z = THREE.MathUtils.lerp(bingu.group.position.z, binguTargetZ, 0.085);
+            const hopBounce = distToBinguGoal > 0.18 ? Math.abs(Math.sin(t * 14)) * 0.95 : Math.sin(t * 3.5) * 0.05;
+            bingu.group.position.y = 0.37 + hopBounce;
+            bingu.group.rotation.y = distToBinguGoal > 0.18 ? Math.PI : -0.26;
+          }
+
+          // Responsive framing: on laptops/desktops, shift look-target left so characters appear cleanly on the right beside the question card
+          const camGoal = isWideDesktop
+            ? new THREE.Vector3(targetPlat.x * 0.35 - 1.55, 3.35, targetPlat.z + 7.6)
+            : new THREE.Vector3(targetPlat.x * 0.35 + 2.35, 3.95, targetPlat.z + 8.15);
+          const lookGoal = isWideDesktop
+            ? new THREE.Vector3(targetPlat.x * 0.3 - 1.65, 1.35, targetPlat.z - 2.4)
+            : new THREE.Vector3(targetPlat.x * 0.3, 1.35, targetPlat.z - 3.6);
+          camera.position.lerp(camGoal, 0.07);
+          camera.lookAt(lookGoal);
+        }
+
+        const bState = st.batbutState;
+        if (bState === 'happy' || bState === 'excited') {
+          batbut.group.position.y += Math.abs(Math.sin(t * 9)) * 0.25;
+          batbut.leftWing.rotation.z = Math.sin(t * 16) * 0.8 + 0.5;
+          batbut.rightWing.rotation.z = -Math.sin(t * 16) * 0.8 - 0.5;
+          batbut.headGroup.rotation.z = Math.sin(t * 8) * 0.12;
+          if (bState === 'excited') batbut.group.rotation.y += dt * 5;
+        } else if (bState === 'confused') {
+          batbut.headGroup.rotation.z = Math.sin(t * 4) * 0.28 + 0.2;
+          batbut.headGroup.rotation.x = 0.05;
+          batbut.leftWing.rotation.z = 0.15;
+          batbut.rightWing.rotation.z = -0.15;
+        } else if (bState === 'sad') {
+          batbut.headGroup.rotation.x = 0.32;
+          batbut.headGroup.rotation.z = Math.sin(t * 3) * 0.08;
+          batbut.leftWing.rotation.z = 0.05;
+          batbut.rightWing.rotation.z = -0.05;
+        } else {
+          batbut.headGroup.rotation.x = Math.sin(t * 2.2) * 0.05;
+          batbut.headGroup.rotation.z = Math.cos(t * 1.8) * 0.05;
+          batbut.leftWing.rotation.z = Math.sin(t * 3) * 0.14 + 0.18;
+          batbut.rightWing.rotation.z = -Math.sin(t * 3) * 0.14 - 0.18;
+        }
+
+        const blink = Math.sin(t * 1.8) > 0.985 ? 0.12 : 1;
+        batbut.leftEye.scale.y = blink;
+        batbut.rightEye.scale.y = blink;
+        bingu.leftEye.scale.y = blink;
+        bingu.rightEye.scale.y = blink;
+
+        const gState = st.binguState;
+        if (gState === 'happy' || gState === 'celebrating') {
+          bingu.group.position.y += Math.abs(Math.sin(t * 8.5)) * 0.22;
+          bingu.leftWing.rotation.z = Math.sin(t * 15) * 0.75 + 0.65;
+          bingu.rightWing.rotation.z = -Math.sin(t * 15) * 0.75 - 0.65;
+          bingu.headGroup.rotation.z = Math.cos(t * 7) * 0.14;
+        } else if (gState === 'encouraging' || gState === 'explaining') {
+          bingu.leftWing.rotation.z = 0.85 + Math.sin(t * 5) * 0.15;
+          bingu.rightWing.rotation.z = -0.2;
+          bingu.headGroup.rotation.z = -0.1;
+        } else if (gState === 'surprised') {
+          bingu.leftWing.rotation.z = 0.9;
+          bingu.rightWing.rotation.z = -0.9;
+          bingu.headGroup.rotation.x = -0.12;
+        } else {
+          bingu.leftWing.rotation.z = 0.45 + Math.sin(t * 4.5) * 0.35;
+          bingu.rightWing.rotation.z = -0.2 - Math.sin(t * 2.5) * 0.08;
+          bingu.headGroup.rotation.x = Math.sin(t * 2.0) * 0.05;
+          bingu.headGroup.rotation.z = Math.sin(t * 1.7) * 0.06;
+        }
+
+        clouds.forEach((cl, i) => {
+          cl.position.x += Math.sin(t * 0.15 + i) * 0.004;
+        });
+        iceParticles.forEach((ip) => {
+          ip.mesh.rotation.y += dt * 1.6;
+          ip.mesh.rotation.x += dt * 1.1;
+          ip.mesh.position.y -= ip.speedY * dt;
+          ip.mesh.position.x += Math.sin(t * 1.2 + ip.driftPhase) * 0.006;
+          if (ip.mesh.position.y < -0.2) {
+            ip.mesh.position.y = 6.8;
+          }
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      window.addEventListener('resize', () => {
+        if (!container) return;
+        const w = container.clientWidth;
+        const h = Math.max(container.clientHeight, 1);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+    }
+
+    // ========================================================================
+    // 5. MAIN GAME CONTROLLER & UI RENDERER
+    // ========================================================================
+    const app = {
+      screen: 'welcome',
+      muted: false,
+      unlockedLevels: [1],
+      bestScore: 0,
+      levelBestScores: { 1: 0, 2: 0, 3: 0 },
+      currentLevel: 1,
+      questionIdx: 0,
+      platformIdx: 0,
+      score: 0,
+      totalAdventureScore: 0,
+      lives: 3,
+      timeLeft: 20,
+      correctCount: 0,
+      incorrectCount: 0,
+      selectedOption: null,
+      feedback: null,
+      answerHistory: [],
+      activeLessonTab: 0,
+      timerInterval: null,
+
+      init() {
+        try {
+          const savedUnlocked = localStorage.getItem('bb_sharf_unlocked');
+          if (savedUnlocked) this.unlockedLevels = JSON.parse(savedUnlocked);
+          const savedBest = localStorage.getItem('bb_sharf_best_score');
+          if (savedBest) this.bestScore = Number(savedBest) || 0;
+          const savedLevelScores = localStorage.getItem('bb_sharf_level_scores');
+          if (savedLevelScores) this.levelBestScores = JSON.parse(savedLevelScores);
+        } catch (e) {}
+
+        const howtoAvatar = document.getElementById('howto-bingu-avatar');
+        if (howtoAvatar) howtoAvatar.innerHTML = binguAvatarSVG(44);
+        const goBatbut = document.getElementById('gameover-batbut-avatar');
+        if (goBatbut) goBatbut.innerHTML = batbutAvatarSVG(56);
+        const goBingu = document.getElementById('gameover-bingu-avatar');
+        if (goBingu) goBingu.innerHTML = binguAvatarSVG(56);
+
+        this.updateTopBar();
+        this.render();
+      },
+
+      syncThreeState(batbutState, binguState) {
+        threeState.screen = this.screen;
+        threeState.currentLevel = this.currentLevel;
+        threeState.platformIndex = this.platformIdx;
+        if (batbutState) threeState.batbutState = batbutState;
+        if (binguState) threeState.binguState = binguState;
+      },
+
+      updateTopBar() {
+        const homeBtn = document.getElementById('btn-home-top');
+        if (homeBtn) {
+          if (this.screen === 'welcome') homeBtn.classList.add('hidden');
+          else homeBtn.classList.remove('hidden');
+        }
+        const bestEl = document.getElementById('hud-best-score');
+        if (bestEl) bestEl.textContent = String(this.bestScore);
+
+        const soundIcon = document.getElementById('sound-icon-container');
+        if (soundIcon) {
+          soundIcon.innerHTML = this.muted
+            ? `<svg class="w-5 h-5 text-[#B95D19]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg><span class="hidden sm:inline text-[#B95D19]">Suara Mati</span>`
+            : `<svg class="w-5 h-5 text-[#21B8D0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span class="hidden sm:inline text-[#173B65]">Suara Aktif</span>`;
+        }
+      },
+
+      toggleMute() {
+        this.muted = !this.muted;
+        soundFX.setMuted(this.muted);
+        if (!this.muted) {
+          soundFX.click();
+          soundFX.startBGM();
+        }
+        this.updateTopBar();
+      },
+
+      setHowToPlay(show) {
+        soundFX.click();
+        const modal = document.getElementById('modal-howtoplay');
+        if (modal) {
+          if (show) modal.classList.remove('hidden');
+          else modal.classList.add('hidden');
+        }
+      },
+
+      stopTimer() {
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+      },
+
+      startTimer() {
+        this.stopTimer();
+        this.timerInterval = setInterval(() => {
+          if (this.screen !== 'gameplay' || this.feedback !== null) {
+            this.stopTimer();
+            return;
+          }
+          this.timeLeft = Math.max(0, this.timeLeft - 1);
+          const timerText = document.getElementById('gameplay-timer-text');
+          const timerBox = document.getElementById('gameplay-timer-box');
+          if (timerText) timerText.textContent = `${this.timeLeft}s`;
+          if (timerBox && this.timeLeft <= 5) {
+            timerBox.className =
+              'flex items-center gap-1 px-2.5 py-0.5 rounded-xl font-extrabold text-xs sm:text-sm border bg-rose-100 text-rose-700 border-rose-300 animate-pulse';
+          }
+          if (this.timeLeft <= 0) {
+            this.stopTimer();
+            this.handleAnswerSelect(-1, true);
+          }
+        }, 1000);
+      },
+
+      goHome() {
+        soundFX.click();
+        this.stopTimer();
+        document.getElementById('modal-gameover')?.classList.add('hidden');
+        this.screen = 'welcome';
+        this.syncThreeState('idle', 'idle');
+        this.updateTopBar();
+        this.render();
+      },
+
+      goLearn() {
+        soundFX.click();
+        this.stopTimer();
+        this.screen = 'learn';
+        this.syncThreeState('idle', 'explaining');
+        this.updateTopBar();
+        this.render();
+      },
+
+      goLearnFromGameOver() {
+        document.getElementById('modal-gameover')?.classList.add('hidden');
+        this.goLearn();
+      },
+
+      goLevels() {
+        soundFX.click();
+        soundFX.startBGM();
+        this.stopTimer();
+        this.screen = 'levels';
+        this.syncThreeState('happy', 'happy');
+        this.updateTopBar();
+        this.render();
+      },
+
+      setLessonTab(idx) {
+        soundFX.click();
+        this.activeLessonTab = idx;
+        this.render();
+      },
+
+      persistStats(newScore, lvl, nextUnlocked) {
+        this.bestScore = Math.max(this.bestScore, newScore);
+        this.levelBestScores[lvl] = Math.max(this.levelBestScores[lvl] || 0, newScore);
+        if (nextUnlocked) this.unlockedLevels = nextUnlocked;
+        try {
+          localStorage.setItem('bb_sharf_best_score', String(this.bestScore));
+          localStorage.setItem('bb_sharf_level_scores', JSON.stringify(this.levelBestScores));
+          localStorage.setItem('bb_sharf_unlocked', JSON.stringify(this.unlockedLevels));
+        } catch (e) {}
+        this.updateTopBar();
+      },
+
+      startLevel(lvlId, resetTotal = false) {
+        soundFX.click();
+        soundFX.startBGM();
+        document.getElementById('modal-gameover')?.classList.add('hidden');
+        this.currentLevel = lvlId;
+        this.questionIdx = 0;
+        this.platformIdx = 0;
+        this.score = 0;
+        if (resetTotal) {
+          this.totalAdventureScore = 0;
+          this.answerHistory = [];
+        }
+        this.lives = 3;
+        this.timeLeft = 20;
+        this.correctCount = 0;
+        this.incorrectCount = 0;
+        this.selectedOption = null;
+        this.feedback = null;
+        this.screen = 'gameplay';
+        this.syncThreeState('idle', 'encouraging');
+        this.updateTopBar();
+        this.render();
+        this.startTimer();
+      },
+
+      retryCurrentLevel() {
+        this.startLevel(this.currentLevel, false);
+      },
+
+      getLevelQuestions() {
+        return QUESTIONS_DB.filter((q) => q.level === this.currentLevel);
+      },
+
+      handleAnswerSelect(optIdx, isTimeout = false) {
+        if (this.feedback !== null) return;
+        this.stopTimer();
+
+        const levelQuestions = this.getLevelQuestions();
+        const currentQuestion = levelQuestions[this.questionIdx] || levelQuestions[0];
+        this.selectedOption = optIdx;
+        const isCorrect = !isTimeout && optIdx === currentQuestion.correctIndex;
+        const elapsed = 20 - this.timeLeft;
+
+        this.answerHistory = [
+          ...this.answerHistory.filter((item) => item.question.id !== currentQuestion.id),
+          { question: currentQuestion, userOptionIndex: optIdx, isCorrect, isTimeout }
+        ];
+
+        if (isCorrect) {
+          soundFX.correct();
+          soundFX.jump();
+          const speedBonus = elapsed <= 5 ? 50 : 0;
+          const earned = 100 + speedBonus;
+          this.score += earned;
+          this.totalAdventureScore += earned;
+          this.correctCount += 1;
+
+          this.platformIdx = Math.min(10, this.platformIdx + 1);
+          threeState.platformIndex = this.platformIdx;
+          threeState.jumpTrigger += 1;
+          threeState.batbutState = 'happy';
+          threeState.binguState = 'celebrating';
+
+          this.feedback = {
+            isCorrect: true,
+            titleAr: 'أَحْسَنْتَ! إِجَابَةٌ صَحِيحَةٌ!',
+            subtitleId:
+              speedBonus > 0
+                ? `Hebat! Jawabanmu benar + Bonus Kecepatan (+${earned} poin)!`
+                : `Hebat! Jawabanmu benar (+${earned} poin)!`,
+            explanation: currentQuestion.explanation
+          };
+        } else {
+          soundFX.incorrect();
+          soundFX.splash();
+          this.lives -= 1;
+          this.incorrectCount += 1;
+          threeState.splashTrigger += 1;
+          threeState.batbutState = this.lives <= 0 ? 'sad' : 'confused';
+          threeState.binguState = 'surprised';
+
+          this.feedback = {
+            isCorrect: false,
+            titleAr: 'حَاوِلْ مَرَّةً أُخْرَى!',
+            subtitleId: isTimeout
+              ? 'Byuur! Waktu habis! Yuk simak penjelasan Bingu agar makin paham.'
+              : 'Byuur! Jawaban belum tepat sehingga tercebur ke air. Yuk belajar bersama Bingu!',
+            explanation: currentQuestion.explanation,
+            outOfLives: this.lives <= 0
+          };
+        }
+
+        this.render();
+      },
+
+      handleNextStep() {
+        soundFX.click();
+
+        if (this.feedback && this.feedback.outOfLives) {
+          this.feedback = null;
+          this.syncThreeState('sad', 'encouraging');
+          const goScore = document.getElementById('gameover-score');
+          const goCorrect = document.getElementById('gameover-correct');
+          if (goScore) goScore.textContent = `${this.score} pts`;
+          if (goCorrect) goCorrect.textContent = `${this.correctCount} / 10`;
+          document.getElementById('modal-gameover')?.classList.remove('hidden');
+          return;
+        }
+
+        const levelQuestions = this.getLevelQuestions();
+        if (this.questionIdx + 1 < levelQuestions.length) {
+          this.questionIdx += 1;
+          this.selectedOption = null;
+          this.feedback = null;
+          this.timeLeft = 20;
+          this.syncThreeState('idle', 'idle');
+          this.render();
+          this.startTimer();
+        } else {
+          soundFX.levelComplete();
+          const levelBonus = 200;
+          this.score += levelBonus;
+          this.totalAdventureScore += levelBonus;
+
+          const nextLvl = this.currentLevel + 1;
+          const updatedUnlocked =
+            nextLvl <= 3 && !this.unlockedLevels.includes(nextLvl)
+              ? [...this.unlockedLevels, nextLvl]
+              : this.unlockedLevels;
+
+          this.persistStats(this.score, this.currentLevel, updatedUnlocked);
+          this.feedback = null;
+          this.screen = 'levelComplete';
+          this.syncThreeState('excited', 'celebrating');
+          this.updateTopBar();
+          this.render();
+        }
+      },
+
+      goFinalResults() {
+        soundFX.finalVictory();
+        this.screen = 'finalResults';
+        this.syncThreeState('excited', 'celebrating');
+        this.updateTopBar();
+        this.render();
+      },
+
+      goReview() {
+        soundFX.click();
+        this.screen = 'review';
+        this.updateTopBar();
+        this.render();
+      },
+
+      getAchievementInfo(pct) {
+        if (pct >= 90) {
+          return {
+            arabic: 'بَطَلُ الصَّرْفِ',
+            english: 'Sharf Master',
+            desc: 'Luar biasa! Kamu menguasai pola Mizan Sharfi dengan sangat gemilang!',
+            color: 'bg-[#F5C84C] text-[#173B65] border-2 border-[#B95D19]'
+          };
+        }
+        if (pct >= 75) {
+          return {
+            arabic: 'طَالِبٌ مُجْتَهِدٌ',
+            english: 'Diligent Learner',
+            desc: 'Hebat sekali! Pemahamanmu tentang pola kata Arab sudah sangat kuat.',
+            color: 'bg-[#21B8D0] text-white border-2 border-[#173B65]'
+          };
+        }
+        if (pct >= 60) {
+          return {
+            arabic: 'طَالِبٌ نَاشِئٌ',
+            english: 'Emerging Learner',
+            desc: 'Bagus! Terus berlatih bersama Batbut dan Bingu agar semakin mahir.',
+            color: 'bg-[#173B65] text-[#FFF5D9] border-2 border-[#21B8D0]'
+          };
+        }
+        return {
+          arabic: 'لِنَتَعَلَّمْ مَرَّةً أُخْرَى',
+          english: "Let's Learn Again",
+          desc: 'Jangan menyerah! Buka materi belajar sebentar lalu coba petualangan lagi.',
+          color: 'bg-[#B95D19] text-[#FFF5D9] border-2 border-[#F5C84C]'
+        };
+      },
+
+      render() {
+        const root = document.getElementById('screen-root');
+        if (!root) return;
+
+        // 1. WELCOME SCREEN
+        if (this.screen === 'welcome') {
+          root.innerHTML = `
+            <main class="flex flex-col justify-between h-full px-4 pb-4 md:px-8 pointer-events-none">
+              <div class="max-w-3xl mx-auto text-center mt-0.5 animate-pop pointer-events-auto">
+                <div class="inline-flex items-center gap-1.5 px-3.5 py-0.5 rounded-full bg-[#FFF5D9] border-2 border-[#F5C84C] text-[#173B65] text-[11px] sm:text-xs font-extrabold shadow-sm mb-1.5">
+                  <span>✨ Petualangan Belajar Ilmu Sharf untuk Pemula</span>
+                </div>
+
+                <div class="bg-[#FFF5D9] border-2 border-[#F5C84C] rounded-3xl px-4 py-2.5 sm:px-5 sm:py-3 shadow-lg">
+                  <h1 lang="ar" class="font-arabic text-xl sm:text-3xl md:text-[2.2rem] font-bold text-[#5C2D0C] drop-shadow-sm">
+                    مُغَامَرَاتُ بَطْبُوطٍ وَبِنْغُو فِي عَالَمِ الصَّرْفِ
+                  </h1>
+                  <h2 class="text-xs sm:text-base font-extrabold text-[#173B65] mt-0.5">
+                    BATBUT &amp; BINGU ADVENTURE: THE WORLD OF ARABIC MORPHOLOGY
+                  </h2>
+                  <p class="text-[11px] sm:text-xs text-[#B95D19] font-bold">
+                    &ldquo;Learn Arabic Morphology Through a Fun Adventure!&rdquo;
+                  </p>
+                </div>
+              </div>
+
+              <div class="max-w-4xl w-full mx-auto space-y-2 pointer-events-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div class="flex items-center gap-2.5 bg-[#FFF5D9] border-2 border-[#F5C84C] rounded-2xl px-3 py-2 shadow-md">
+                    ${batbutAvatarSVG(42)}
+                    <div class="flex-1 min-w-0">
+                      <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#B95D19]">بَطْبُوط • Batbut</span>
+                      <p lang="ar" class="font-arabic text-base sm:text-lg font-bold text-[#5C2D0C] leading-tight">
+                        مَرْحَبًا! هَيَّا نَتَعَلَّمُ الصَّرْفَ مَعًا!
+                      </p>
+                      <p class="text-[11px] text-[#173B65] font-semibold">Halo! Ayo belajar Sharf bersama!</p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2.5 bg-[#FFF5D9] border-2 border-[#21B8D0] rounded-2xl px-3 py-2 shadow-md">
+                    ${binguAvatarSVG(42)}
+                    <div class="flex-1 min-w-0">
+                      <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#21B8D0]">بِنْغُو • Bingu</span>
+                      <p lang="ar" class="font-arabic text-base sm:text-lg font-bold text-[#173B65] leading-tight">
+                        أَهْلًا بِكَ! هَلْ أَنْتَ مُسْتَعِدٌّ لِلْمُغَامَرَةِ؟
+                      </p>
+                      <p class="text-[11px] text-[#173B65] font-semibold">Selamat datang! Apakah kamu siap berpetualang?</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    onclick="app.goLevels()"
+                    class="flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#F5C84C] hover:brightness-105 text-[#173B65] font-extrabold text-sm sm:text-base shadow-lg border-b-4 border-[#B95D19] transition transform hover:-translate-y-0.5 active:translate-y-0.5"
+                  >
+                    <span>▶ START ADVENTURE</span>
+                  </button>
+
+                  <button
+                    onclick="app.goLearn()"
+                    class="flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#21B8D0] hover:brightness-105 text-white font-extrabold text-xs sm:text-sm shadow-lg border-b-4 border-[#173B65] transition transform hover:-translate-y-0.5 active:translate-y-0.5"
+                  >
+                    <span>📖 LEARN FIRST</span>
+                  </button>
+
+                  <button
+                    onclick="app.setHowToPlay(true)"
+                    class="flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#FFF5D9] hover:bg-white text-[#173B65] font-extrabold text-xs sm:text-sm shadow-md border-2 border-[#B95D19] transition transform hover:-translate-y-0.5 active:translate-y-0.5"
+                  >
+                    <span>❓ HOW TO PLAY</span>
+                  </button>
+                </div>
+              </div>
+            </main>
+          `;
+          return;
+        }
+
+        // 2. LEARNING MATERIAL SCREEN
+        if (this.screen === 'learn') {
+          const patterns = [
+            {
+              wazan: 'فَعَلَ',
+              label: 'Fi’il Madhi (Kata Kerja)',
+              examples: 'كَتَبَ – نَصَرَ – جَلَسَ',
+              meaning: 'كَتَبَ = telah menulis (kata kerja dasar 3 huruf asli).'
+            },
+            {
+              wazan: 'فَاعِلٌ',
+              label: 'Isim Fa’il (Pelaku)',
+              examples: 'كَاتِبٌ – نَاصِرٌ – جَالِسٌ',
+              meaning: 'كَاتِبٌ = penulis / orang yang menulis (ditambah Alif setelah huruf pertama).'
+            },
+            {
+              wazan: 'مَفْعُولٌ',
+              label: 'Isim Maf’ul (Objek)',
+              examples: 'مَكْتُوبٌ – مَنْصُورٌ – مَجْلُوسٌ',
+              meaning: 'مَكْتُوبٌ = sesuatu yang ditulis / tertulis (diawali مَ dan ditambah و sebelum huruf akhir).'
+            }
+          ];
+          const cur = patterns[this.activeLessonTab];
+
+          root.innerHTML = `
+            <main class="flex items-center justify-center h-full px-4 pb-4">
+              <div class="bg-[#FFF5D9] border-4 border-[#F5C84C] rounded-3xl max-w-4xl w-full max-h-full overflow-y-auto p-5 sm:p-7 shadow-2xl animate-pop space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-[#F5C84C] pb-4">
+                  <div class="flex items-center gap-3">
+                    ${binguAvatarSVG(56)}
+                    <div>
+                      <span class="text-xs font-extrabold uppercase tracking-wider text-white bg-[#21B8D0] px-2.5 py-0.5 rounded-full">
+                        Materi Pengantar Sharf
+                      </span>
+                      <h2 lang="ar" class="font-arabic text-2xl sm:text-3xl font-bold text-[#5C2D0C] mt-0.5">
+                        مَا هُوَ الْمِيزَانُ الصَّرْفِيُّ؟
+                      </h2>
+                    </div>
+                  </div>
+                  <button
+                    onclick="app.goHome()"
+                    class="self-start sm:self-center flex items-center gap-1 text-sm font-extrabold text-[#173B65] hover:bg-[#F5C84C] bg-[#F5C84C]/60 px-3.5 py-1.5 rounded-xl border border-[#B95D19]"
+                  >
+                    ‹ Kembali
+                  </button>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border-2 border-[#21B8D0] shadow-sm space-y-3">
+                  <p class="text-sm sm:text-base text-[#173B65] leading-relaxed">
+                    <strong class="text-[#B95D19]">Wazan (الْوَزْنُ)</strong> adalah pola timbangan kata dalam bahasa Arab yang digunakan untuk mengenali struktur dan makna kata. Huruf dasar timbangan morfologi adalah:
+                  </p>
+
+                  <div class="grid grid-cols-3 gap-3 text-center pt-1" dir="rtl">
+                    <div class="bg-[#FFF5D9] border-2 border-[#F5C84C] rounded-2xl p-3 shadow-sm">
+                      <div lang="ar" class="font-arabic text-3xl sm:text-4xl font-bold text-[#5C2D0C]">ف</div>
+                      <div dir="ltr" class="text-xs sm:text-sm font-extrabold text-[#173B65] mt-1">Huruf Asli ke-1</div>
+                    </div>
+                    <div class="bg-[#FFF5D9] border-2 border-[#21B8D0] rounded-2xl p-3 shadow-sm">
+                      <div lang="ar" class="font-arabic text-3xl sm:text-4xl font-bold text-[#173B65]">ع</div>
+                      <div dir="ltr" class="text-xs sm:text-sm font-extrabold text-[#173B65] mt-1">Huruf Asli ke-2</div>
+                    </div>
+                    <div class="bg-[#FFF5D9] border-2 border-[#B95D19] rounded-2xl p-3 shadow-sm">
+                      <div lang="ar" class="font-arabic text-3xl sm:text-4xl font-bold text-[#B95D19]">ل</div>
+                      <div dir="ltr" class="text-xs sm:text-sm font-extrabold text-[#173B65] mt-1">Huruf Asli ke-3</div>
+                    </div>
+                  </div>
+
+                  <div class="bg-[#FFF5D9] rounded-2xl p-3.5 border-2 border-[#F5C84C]">
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                      <span class="text-xs sm:text-sm font-extrabold text-[#173B65]">Contoh Timbangan:</span>
+                      <span lang="ar" class="font-arabic text-2xl sm:text-3xl font-bold text-[#5C2D0C] bg-white px-4 py-1 rounded-xl border-2 border-[#B95D19]">
+                        كَتَبَ = فَعَلَ
+                      </span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 max-w-md mx-auto mt-3 text-center" dir="rtl">
+                      <div class="bg-white rounded-xl py-1.5 px-2 border border-[#F5C84C] font-arabic text-lg sm:text-xl font-bold text-[#173B65]">ك = ف</div>
+                      <div class="bg-white rounded-xl py-1.5 px-2 border border-[#21B8D0] font-arabic text-lg sm:text-xl font-bold text-[#173B65]">ت = ع</div>
+                      <div class="bg-white rounded-xl py-1.5 px-2 border border-[#B95D19] font-arabic text-lg sm:text-xl font-bold text-[#173B65]">ب = ل</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="space-y-3">
+                  <h3 class="text-sm sm:text-base font-extrabold text-[#173B65]">
+                    💡 Klik Pola Wazan untuk Melihat Contoh &amp; Artinya:
+                  </h3>
+
+                  <div class="grid grid-cols-3 gap-2.5" dir="rtl">
+                    ${patterns.map((item, idx) => `
+                      <button
+                        onclick="app.setLessonTab(${idx})"
+                        class="p-3 rounded-2xl border-2 transition text-center ${
+                          this.activeLessonTab === idx
+                            ? 'bg-[#F5C84C] text-[#173B65] border-[#B95D19] shadow-md scale-[1.02]'
+                            : 'bg-white hover:bg-[#FFF5D9] text-[#173B65] border-[#21B8D0]/50'
+                        }"
+                      >
+                        <div lang="ar" class="font-arabic text-2xl sm:text-3xl font-bold text-[#5C2D0C]">${item.wazan}</div>
+                        <div dir="ltr" class="text-[11px] sm:text-xs font-extrabold mt-0.5 text-[#173B65]">
+                          ${item.label}
+                        </div>
+                      </button>
+                    `).join('')}
+                  </div>
+
+                  <div class="bg-white border-2 border-[#21B8D0] rounded-2xl p-4 text-center space-y-1.5">
+                    <div lang="ar" class="font-arabic text-2xl sm:text-3xl font-bold text-[#5C2D0C]">
+                      ${cur.examples}
+                    </div>
+                    <div class="inline-block bg-[#FFF5D9] px-4 py-1.5 rounded-xl border border-[#F5C84C] text-sm sm:text-base font-extrabold text-[#173B65]">
+                      ${cur.meaning}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                  <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#173B65]">
+                    ${batbutAvatarSVG(38)}
+                    <span>Batbut sudah siap melompat! Ayo pilih level petualanganmu!</span>
+                  </div>
+                  <button
+                    onclick="app.goLevels()"
+                    class="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-[#F5C84C] hover:brightness-105 text-[#173B65] font-extrabold text-base shadow-lg border-b-4 border-[#B95D19] transition"
+                  >
+                    <span>▶ LET'S PLAY</span>
+                  </button>
+                </div>
+              </div>
+            </main>
+          `;
+          return;
+        }
+
+        // 3. LEVEL SELECTION SCREEN
+        if (this.screen === 'levels') {
+          root.innerHTML = `
+            <main class="flex items-center justify-center h-full px-4 pb-6">
+              <div class="bg-[#FFF5D9] border-4 border-[#F5C84C] rounded-3xl max-w-4xl w-full max-h-full overflow-y-auto p-5 sm:p-7 shadow-2xl animate-pop space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-[#173B65]">🧭 Pilih Pulau Petualangan</h2>
+                    <p class="text-xs sm:text-sm font-semibold text-[#173B65]/80">Selesaikan 10 pertanyaan di setiap pulau untuk membuka tantangan berikutnya!</p>
+                  </div>
+                  <button
+                    onclick="app.goLearn()"
+                    class="self-start sm:self-center flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#21B8D0] hover:brightness-105 text-white font-extrabold text-xs sm:text-sm border-b-2 border-[#173B65]"
+                  >
+                    <span>📖 Ulangi Materi</span>
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  ${LEVELS_META.map((lvl) => {
+                    const isUnlocked = this.unlockedLevels.includes(lvl.id);
+                    const lvlBest = this.levelBestScores[lvl.id] || 0;
+                    return `
+                      <div class="relative rounded-3xl p-5 border-2 flex flex-col justify-between transition ${
+                        isUnlocked
+                          ? 'bg-white border-[#F5C84C] shadow-lg hover:-translate-y-1'
+                          : 'bg-white/60 border-[#173B65]/25 opacity-80'
+                      }">
+                        <div class="space-y-3">
+                          <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold border ${lvl.badgeBg}">
+                              LEVEL ${lvl.id} • 10 SOAL
+                            </span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${isUnlocked ? 'bg-[#21B8D0]/15 text-[#173B65]' : 'bg-slate-200 text-slate-600'}">
+                              ${isUnlocked ? '🔓 Terbuka' : '🔒 Terkunci'}
+                            </span>
+                          </div>
+
+                          <div>
+                            <h3 lang="ar" class="font-arabic text-2xl sm:text-3xl font-bold text-[#5C2D0C]">${lvl.arabicTitle}</h3>
+                            <h4 class="text-sm font-extrabold text-[#173B65]">${lvl.englishTitle}</h4>
+                          </div>
+
+                          <p class="text-xs text-[#173B65]/85 leading-relaxed">${lvl.indonesianDesc}</p>
+                        </div>
+
+                        <div class="pt-4 mt-4 border-t border-[#F5C84C]/50 space-y-3">
+                          <div class="flex items-center justify-between text-xs font-bold text-[#173B65]">
+                            <span>Rekor Level:</span>
+                            <span class="text-[#B95D19] font-extrabold">${lvlBest} pts</span>
+                          </div>
+
+                          <button
+                            ${!isUnlocked ? 'disabled' : ''}
+                            onclick="app.startLevel(${lvl.id}, ${lvl.id === 1})"
+                            class="w-full py-3 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 transition ${
+                              isUnlocked
+                                ? `${lvl.accent} shadow-md hover:brightness-105 active:scale-95`
+                                : 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                            }"
+                          >
+                            ${isUnlocked ? `▶ Mulai Level ${lvl.id}` : `🔒 Selesaikan Level ${lvl.id - 1}`}
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </main>
+          `;
+          return;
+        }
+
+        // 4. GAMEPLAY SCREEN
+        if (this.screen === 'gameplay') {
+          const levelQuestions = this.getLevelQuestions();
+          const currentQuestion = levelQuestions[this.questionIdx] || levelQuestions[0];
+          const progressPct = ((this.questionIdx + (this.feedback && this.feedback.isCorrect ? 1 : 0)) / 10) * 100;
+          const letters = ['أ', 'ب', 'ج', 'د'];
+
+          root.innerHTML = `
+            <main class="flex flex-col justify-between h-full px-3 pb-3 md:px-6 lg:px-8 pointer-events-none">
+              <div class="w-full max-w-6xl mx-auto lg:mx-0 lg:w-[54%] xl:w-[50%] space-y-2 pointer-events-auto">
+                <!-- HUD BAR -->
+                <div class="bg-[#FFF5D9] border-2 border-[#F5C84C] rounded-2xl px-3 py-2 sm:px-4 shadow-md">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-xl bg-[#21B8D0] text-white text-xs font-extrabold">Level ${this.currentLevel}</span>
+                      <div class="text-xs sm:text-sm font-extrabold text-[#173B65]">
+                        Soal <span class="text-[#B95D19]">${this.questionIdx + 1}</span> / 10
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-1" aria-label="Sisa nyawa: ${this.lives}">
+                      ${[1, 2, 3].map((h) => `
+                        <span class="text-base sm:text-lg ${h <= this.lives ? 'opacity-100' : 'opacity-25 grayscale'}">❤️</span>
+                      `).join('')}
+                    </div>
+
+                    <div
+                      id="gameplay-timer-box"
+                      class="flex items-center gap-1 px-2.5 py-0.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 ${
+                        this.timeLeft <= 5
+                          ? 'bg-[#B95D19] text-white border-[#5C2D0C] animate-pulse'
+                          : 'bg-[#21B8D0]/15 text-[#173B65] border-[#21B8D0]'
+                      }"
+                    >
+                      <span>⏱</span>
+                      <span id="gameplay-timer-text">${this.timeLeft}s</span>
+                    </div>
+
+                    <div class="flex items-center gap-1 px-2.5 py-0.5 rounded-xl bg-[#F5C84C] text-[#173B65] border border-[#B95D19] font-extrabold text-xs sm:text-sm">
+                      <span>⭐</span>
+                      <span>${this.score} pts</span>
+                    </div>
+                  </div>
+
+                  <div class="w-full h-2 bg-white rounded-full overflow-hidden mt-1.5 border border-[#F5C84C]">
+                    <div class="h-full bg-[#21B8D0] transition-all duration-500" style="width: ${progressPct}%"></div>
+                  </div>
+
+                  <!-- 10 Stepping-Stone Path Tracker -->
+                  <div class="flex items-center justify-between gap-1 pt-2 px-1">
+                    ${[0,1,2,3,4,5,6,7,8,9,10].map((step) => {
+                      const isPassed = step < this.platformIdx;
+                      const isCurrent = step === this.platformIdx;
+                      const isFinish = step === 10;
+                      const pillClass = isFinish
+                        ? 'w-7 h-7 text-xs bg-[#F5C84C] text-[#173B65] border-2 border-[#B95D19] shadow'
+                        : isCurrent
+                        ? 'w-6 h-6 text-[11px] bg-[#F5C84C] text-[#173B65] border-2 border-[#173B65] scale-110 shadow'
+                        : isPassed
+                        ? 'w-5 h-5 text-[10px] bg-[#21B8D0] text-white border border-[#173B65]'
+                        : 'w-5 h-5 text-[10px] bg-white text-[#173B65]/60 border border-[#F5C84C]';
+                      const label = isFinish ? '🏁' : step === 0 ? '🦆' : step;
+                      const line = step < 10
+                        ? `<div class="flex-1 h-1 rounded-full ${step < this.platformIdx ? 'bg-[#21B8D0]' : 'bg-white'}"></div>`
+                        : '';
+                      return `<div class="flex items-center justify-center rounded-full font-extrabold ${pillClass}">${label}</div>${line}`;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <!-- UPPER-MIDDLE QUESTION PANEL -->
+                <div class="bg-[#FFF5D9] border-2 border-[#F5C84C] rounded-3xl p-3.5 sm:p-4 shadow-xl">
+                  <div class="text-center mb-2.5">
+                    <span class="inline-block text-[11px] font-extrabold text-[#173B65] bg-[#F5C84C]/60 px-3 py-0.5 rounded-full mb-1 border border-[#F5C84C]">
+                      ${LEVELS_META[this.currentLevel - 1].englishTitle}
+                    </span>
+                    <h2 lang="ar" dir="rtl" class="font-arabic text-xl sm:text-2xl md:text-[1.7rem] font-bold text-[#5C2D0C] leading-snug">
+                      ${currentQuestion.question}
+                    </h2>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2" dir="rtl">
+                    ${currentQuestion.options.map((opt, idx) => {
+                      const isChosen = this.selectedOption === idx;
+                      const isAnswer = idx === currentQuestion.correctIndex;
+                      let btnStyle = 'bg-white hover:bg-[#F5C84C]/35 border-[#21B8D0] text-[#173B65] shadow-sm';
+                      if (this.feedback !== null) {
+                        if (isAnswer) btnStyle = 'bg-[#21B8D0] border-[#173B65] text-white shadow-md scale-[1.01]';
+                        else if (isChosen && !isAnswer) btnStyle = 'bg-[#B95D19] border-[#5C2D0C] text-white opacity-95';
+                        else btnStyle = 'bg-white/70 border-slate-300 text-[#173B65]/50';
+                      }
+                      const badgeStyle = this.feedback !== null && isAnswer
+                        ? 'bg-white text-[#173B65]'
+                        : this.feedback !== null && isChosen
+                        ? 'bg-white text-[#B95D19]'
+                        : 'bg-[#F5C84C] text-[#173B65] border border-[#B95D19]';
+
+                      return `
+                        <button
+                          ${this.feedback !== null ? 'disabled' : ''}
+                          onclick="app.handleAnswerSelect(${idx})"
+                          dir="rtl"
+                          class="flex items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl border-2 font-extrabold transition active:scale-95 ${btnStyle}"
+                        >
+                          <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-xs sm:text-sm font-extrabold shrink-0 ${badgeStyle}">
+                            ${letters[idx]}
+                          </span>
+                          <span lang="ar" dir="rtl" class="font-arabic text-lg sm:text-xl font-bold flex-1 text-center ${this.feedback === null ? 'text-[#173B65]' : ''}">
+                            ${opt}
+                          </span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- LOWER FEEDBACK OR BINGU HINT -->
+              <div class="w-full max-w-4xl mx-auto lg:mx-0 lg:w-[54%] xl:w-[50%] pointer-events-auto">
+                ${this.feedback ? `
+                  <div class="rounded-3xl p-3 sm:p-4 border-4 shadow-2xl animate-pop bg-[#FFF5D9] ${
+                    this.feedback.isCorrect ? 'border-[#21B8D0]' : 'border-[#B95D19]'
+                  }">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div class="flex items-start gap-2.5">
+                        ${this.feedback.isCorrect ? batbutAvatarSVG(46) : binguAvatarSVG(46)}
+                        <div class="space-y-0.5">
+                          <h3 lang="ar" class="font-arabic text-lg sm:text-xl font-bold leading-tight ${
+                            this.feedback.isCorrect ? 'text-[#173B65]' : 'text-[#5C2D0C]'
+                          }">
+                            ${this.feedback.isCorrect ? '✅' : '❌'} ${this.feedback.titleAr}
+                          </h3>
+                          <p class="text-xs font-extrabold ${this.feedback.isCorrect ? 'text-[#21B8D0]' : 'text-[#B95D19]'}">
+                            ${this.feedback.subtitleId}
+                          </p>
+                          <p class="text-xs text-[#173B65] bg-white px-2.5 py-1 rounded-xl border border-[#F5C84C] leading-snug">
+                            <strong class="text-[#B95D19]">Penjelasan Bingu:</strong> ${this.feedback.explanation}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        onclick="app.handleNextStep()"
+                        class="shrink-0 flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-2xl font-extrabold text-sm shadow-md transition active:scale-95 ${
+                          this.feedback.isCorrect
+                            ? 'bg-[#21B8D0] text-white border-b-4 border-[#173B65]'
+                            : 'bg-[#F5C84C] text-[#173B65] border-b-4 border-[#B95D19]'
+                        }"
+                      >
+                        <span>${this.feedback.outOfLives ? 'Lihat Hasil →' : this.questionIdx + 1 >= 10 ? 'Selesaikan Level →' : 'Lanjut →'}</span>
+                      </button>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="flex items-center justify-between gap-2 bg-[#FFF5D9] border-2 border-[#21B8D0] rounded-2xl px-3.5 py-1.5 shadow-sm">
+                    <div class="flex items-center gap-2">
+                      ${binguAvatarSVG(34)}
+                      <p class="text-xs text-[#173B65] font-semibold">
+                        <strong class="text-[#21B8D0]">Bingu:</strong> Perhatikan pola huruf
+                        <span lang="ar" class="font-arabic font-bold text-[#5C2D0C]">ف – ع – ل</span>
+                        untuk membantu Batbut melompat ke Pulau Emas!
+                      </p>
+                    </div>
+                    <span class="hidden sm:inline text-[11px] font-extrabold text-[#173B65] bg-[#F5C84C] px-2.5 py-0.5 rounded-full shrink-0">
+                      Bonus &le; 5d: +50
+                    </span>
+                  </div>
+                `}
+              </div>
+            </main>
+          `;
+          return;
+        }
+
+        // 5. LEVEL COMPLETION SCREEN
+        if (this.screen === 'levelComplete') {
+          const accuracy = Math.round((this.correctCount / 10) * 100);
+          root.innerHTML = `
+            <main class="flex items-center justify-center h-full px-4 pb-6">
+              <div class="bg-[#FFF5D9] border-4 border-[#F5C84C] rounded-3xl max-w-xl w-full p-6 sm:p-7 text-center shadow-2xl animate-pop space-y-5">
+                <div class="flex items-center justify-center gap-3">
+                  ${batbutAvatarSVG(64)}
+                  <div class="p-3 rounded-full bg-[#F5C84C] border-2 border-[#B95D19] shadow text-3xl">🏆</div>
+                  ${binguAvatarSVG(64)}
+                </div>
+
+                <div>
+                  <span class="inline-block px-3 py-1 rounded-full bg-[#21B8D0] text-white text-xs font-extrabold mb-1">
+                    Level ${this.currentLevel} Selesai • Bonus +200 Poin!
+                  </span>
+                  <h2 lang="ar" class="font-arabic text-2xl sm:text-3xl font-bold text-[#5C2D0C]">
+                    مُمْتَازٌ! لَقَدْ أَكْمَلْتَ الْمَرْحَلَةَ!
+                  </h2>
+                  <p class="text-sm font-extrabold text-[#173B65] mt-0.5">
+                    Luar biasa! Kamu telah menyelesaikan level ini!
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 bg-white rounded-2xl p-4 border-2 border-[#21B8D0]">
+                  <div>
+                    <div class="text-xs text-[#173B65]/70 font-bold">Skor Level</div>
+                    <div class="text-lg sm:text-xl font-extrabold text-[#B95D19]">${this.score}</div>
+                  </div>
+                  <div>
+                    <div class="text-xs text-[#173B65]/70 font-bold">Benar / Salah</div>
+                    <div class="text-lg sm:text-xl font-extrabold text-[#173B65]">
+                      <span class="text-[#21B8D0]">${this.correctCount}</span> / <span class="text-[#B95D19]">${this.incorrectCount}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-xs text-[#173B65]/70 font-bold">Akurasi</div>
+                    <div class="text-lg sm:text-xl font-extrabold text-[#173B65]">${accuracy}%</div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                  ${this.currentLevel < 3 ? `
+                    <button
+                      onclick="app.startLevel(${this.currentLevel + 1}, false)"
+                      class="flex-1 flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-[#21B8D0] text-white font-extrabold text-base shadow-lg border-b-4 border-[#173B65] transition hover:brightness-105"
+                    >
+                      <span>Lanjut ke Level ${this.currentLevel + 1} →</span>
+                    </button>
+                  ` : `
+                    <button
+                      onclick="app.goFinalResults()"
+                      class="flex-1 flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-[#F5C84C] text-[#173B65] font-extrabold text-base shadow-lg border-b-4 border-[#B95D19] transition hover:brightness-105"
+                    >
+                      <span>🏅 Lihat Hasil Akhir Petualangan</span>
+                    </button>
+                  `}
+
+                  <button
+                    onclick="app.goLevels()"
+                    class="py-3.5 px-5 rounded-2xl bg-white hover:bg-[#F5C84C]/30 text-[#173B65] border-2 border-[#B95D19] font-extrabold text-sm"
+                  >
+                    Pilih Level
+                  </button>
+                </div>
+              </div>
+            </main>
+          `;
+          return;
+        }
+
+        // 6. FINAL RESULTS SCREEN
+        if (this.screen === 'finalResults') {
+          const totalAnswered = Math.max(this.answerHistory.length, 10);
+          const totalCorrect = this.answerHistory.filter((a) => a.isCorrect).length;
+          const totalWrong = this.answerHistory.filter((a) => !a.isCorrect).length;
+          const pct = Math.round((totalCorrect / totalAnswered) * 100);
+          const rank = this.getAchievementInfo(pct);
+
+          root.innerHTML = `
+            <main class="flex items-center justify-center h-full px-4 pb-6">
+              <div class="bg-[#FFF5D9] border-4 border-[#F5C84C] rounded-3xl max-w-2xl w-full max-h-full overflow-y-auto p-6 sm:p-7 text-center shadow-2xl animate-pop space-y-5">
+                <div class="flex items-center justify-center gap-4">
+                  ${batbutAvatarSVG(64)}
+                  <div class="px-5 py-3 rounded-3xl ${rank.color} shadow-lg">
+                    <div class="text-2xl mb-1">🏅</div>
+                    <div lang="ar" class="font-arabic text-2xl sm:text-3xl font-bold">${rank.arabic}</div>
+                    <div class="text-xs sm:text-sm font-extrabold tracking-wide uppercase">${rank.english}</div>
+                  </div>
+                  ${binguAvatarSVG(64)}
+                </div>
+
+                <p class="text-xs sm:text-sm text-[#173B65] font-semibold max-w-md mx-auto">${rank.desc}</p>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-white rounded-2xl p-4 border-2 border-[#21B8D0]">
+                  <div>
+                    <div class="text-xs font-bold text-[#173B65]/70">Total Skor</div>
+                    <div class="text-xl font-extrabold text-[#B95D19]">${this.totalAdventureScore}</div>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold text-[#173B65]/70">Skor Terbaik</div>
+                    <div class="text-xl font-extrabold text-[#173B65]">${this.bestScore}</div>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold text-[#173B65]/70">Benar / Salah</div>
+                    <div class="text-xl font-extrabold text-[#173B65]">
+                      <span class="text-[#21B8D0]">${totalCorrect}</span> / <span class="text-[#B95D19]">${totalWrong}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold text-[#173B65]/70">Persentase</div>
+                    <div class="text-xl font-extrabold text-[#21B8D0]">${pct}%</div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                  <button
+                    onclick="app.startLevel(1, true)"
+                    class="flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#F5C84C] text-[#173B65] font-extrabold text-sm shadow-md border-b-4 border-[#B95D19]"
+                  >
+                    <span>↻ Main Lagi</span>
+                  </button>
+
+                  <button
+                    onclick="app.goReview()"
+                    class="flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#21B8D0] hover:brightness-105 text-white font-extrabold text-sm shadow-md border-b-4 border-[#173B65]"
+                  >
+                    <span>👁 Tinjau Jawaban</span>
+                  </button>
+
+                  <button
+                    onclick="app.goHome()"
+                    class="flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-[#F5C84C]/30 text-[#173B65] font-extrabold text-sm border-2 border-[#B95D19]"
+                  >
+                    <span>🏠 Ke Beranda</span>
+                  </button>
+                </div>
+              </div>
+            </main>
+          `;
+          return;
+        }
+
+        // 7. REVIEW ANSWERS SCREEN
+        if (this.screen === 'review') {
+          root.innerHTML = `
+            <main class="flex items-center justify-center h-full px-4 pb-6">
+              <div class="bg-[#FFF5D9] border-4 border-[#F5C84C] rounded-3xl max-w-3xl w-full max-h-full flex flex-col p-5 sm:p-6 shadow-2xl animate-pop">
+                <div class="flex items-center justify-between border-b-2 border-[#F5C84C] pb-3 mb-4">
+                  <div class="flex items-center gap-2.5">
+                    ${binguAvatarSVG(44)}
+                    <div>
+                      <h2 class="text-xl font-extrabold text-[#173B65]">Tinjauan Jawaban</h2>
+                      <p class="text-xs font-semibold text-[#B95D19]">Pelajari kembali pembahasan dari Bingu</p>
+                    </div>
+                  </div>
+                  <button
+                    onclick="app.goFinalResults()"
+                    class="px-4 py-2 rounded-xl bg-[#F5C84C] hover:brightness-105 text-[#173B65] font-extrabold text-xs sm:text-sm border border-[#B95D19]"
+                  >
+                    Kembali ke Hasil
+                  </button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto space-y-3 pr-1">
+                  ${this.answerHistory.length === 0 ? `
+                    <p class="text-center text-sm font-semibold text-[#173B65]/70 py-8">Belum ada riwayat jawaban pada sesi ini.</p>
+                  ` : this.answerHistory.map((item, i) => `
+                    <div class="p-4 rounded-2xl border-2 space-y-1.5 bg-white ${
+                      item.isCorrect ? 'border-[#21B8D0]' : 'border-[#B95D19]'
+                    }">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-[#173B65]/70">Soal #${i + 1} (Level ${item.question.level})</span>
+                        <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
+                          item.isCorrect ? 'bg-[#21B8D0] text-white' : 'bg-[#B95D19] text-white'
+                        }">
+                          ${item.isCorrect ? 'Benar ✓' : item.isTimeout ? 'Waktu Habis' : 'Kurang Tepat'}
+                        </span>
+                      </div>
+                      <div lang="ar" class="font-arabic text-xl font-bold text-[#5C2D0C]">${item.question.question}</div>
+                      <div class="text-xs sm:text-sm text-[#173B65]">
+                        Jawaban Benar:
+                        <strong lang="ar" class="font-arabic text-base text-[#21B8D0]">
+                          ${item.question.options[item.question.correctIndex]}
+                        </strong>
+                      </div>
+                      <p class="text-xs text-[#173B65] bg-[#FFF5D9] p-2 rounded-xl border border-[#F5C84C]">
+                        ${item.question.explanation}
+                      </p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </main>
+          `;
+        }
+      }
+    };
+
+    window.onload = function () {
+      initThreeWorld();
+      app.init();
+    };
+  </script>
+</body>
+</html>
